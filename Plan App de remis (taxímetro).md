@@ -1,6 +1,6 @@
 # Plan: App de remis (taxímetro)
 
-Nov 29, 2026 · @Gonzalo
+Nov 29, 2026 · @Gonzalo · actualizado Nov 30, 2026
 
 ## Resumen
 
@@ -11,10 +11,12 @@ Decisiones tomadas:
 - Dos modos: **taxímetro** por GPS (botón Iniciar, sin direcciones) y **presupuesto** con origen y destino.
 - Una cuadra se cobra recién cuando se completa (a los 100 m, 200 m…).
 - Espera configurable: manual con botón o automática al quedar parado, con minutos gratis y cobro por bloques de tamaño configurable.
-- Una sola tarifa, editable desde la app. Redondeo opcional.
-- Terminar el viaje exige mantener apretado el botón 1,5 s.
-- Historial de viajes con totales del día y del mes.
-- Celulares: Samsung (mamá, y el de pruebas) y Motorola (padrastro).
+- Una sola tarifa, igual a toda hora y todos los días (sin nocturna ni recargos); solo cambia si se edita en Configuración. Redondeo opcional.
+- Terminar el viaje exige mantener apretado el botón 1,5 s, y por 30 s se puede reanudar.
+- Si la app se cierra o el celular se reinicia en pleno viaje, se puede continuar sin perder lo medido.
+- Historial de viajes con totales del día y del mes; cada viaje guarda la tarifa con la que se cobró.
+- Celulares de uso: **Samsung** (mamá) y **Motorola** (padrastro).
+- Celular de desarrollo y pruebas: **tu Samsung**, conectado por depuración inalámbrica. No se usa emulador.
 
 ## Pantallas y funciones
 
@@ -24,12 +26,13 @@ Cuatro pestañas abajo; la app abre en Taxímetro. Botones y números grandes en
 
 - Botón grande **INICIAR**: desde ahí el GPS mide el recorrido y suma cuadras completas.
 - En pantalla: total en grande, cuadras, tiempo de espera, tiempo total y precisión del GPS.
-- Aviso visible cuando la espera está contando.
+- Aviso visible cuando la espera está contando, y aviso **Sin señal GPS** cuando se pierde la señal.
 - Espera manual: botón **ESPERA / SEGUIR**. Espera automática: arranca sola a los N segundos parado y se corta al moverse.
 - **TERMINAR**: mantener apretado 1,5 s. El botón se llena mientras se aprieta y vibra al completar; soltar antes no hace nada.
 - Sigue midiendo con la pantalla apagada (servicio con notificación fija que muestra el total). Con la app abierta, la pantalla no se apaga.
+- El viaje en curso se guarda cada pocos segundos. Si el sistema cierra la app o el celular se reinicia, al abrirla aparece **Continuar viaje** con lo medido hasta ese momento.
 - No necesita internet.
-- Al terminar: resumen (bandera, cuadras, espera, total), se guarda en el historial y aparece **Nuevo viaje**.
+- Al terminar: resumen (bandera, cuadras, espera, total), se guarda en el historial y aparece **Nuevo viaje**. Durante 30 s también aparece **Reanudar**, por si se terminó sin querer.
 
 ### 2. Presupuesto
 
@@ -43,8 +46,10 @@ Cuatro pestañas abajo; la app abre en Taxímetro. Botones y números grandes en
 
 - Lista de viajes, el más nuevo arriba: fecha, hora, cuadras, espera y total.
 - Totales del día y del mes.
+- Cada viaje guarda la tarifa con la que se cobró: si después se cambia la tarifa, los viajes viejos no se alteran.
 - Borrar un viaje o todos, con confirmación.
-- Se guarda en el teléfono; si se desinstala la app, se pierde.
+- **Exportar** a un archivo CSV, para guardarlo o mandarlo por WhatsApp.
+- Se guarda en el teléfono y entra en la copia de seguridad de Google del celular, así que se puede recuperar si se reinstala la app.
 
 ### 4. Configuración
 
@@ -53,7 +58,7 @@ Cuatro pestañas abajo; la app abre en Taxímetro. Botones y números grandes en
 - Modo de espera: manual o automático; segundos parado para que arranque la automática.
 - Redondeo del total: exacto, o a 10, 50 o 100 pesos.
 - Ejemplo en vivo ("10 cuadras + 8 min de espera = …") para comprobar la tarifa antes de guardar.
-- Botón para quitar la app de la optimización de batería.
+- Botón para quitar la app de la optimización de batería (lleva a la pantalla correcta en Samsung y en Motorola).
 
 ## Cálculo de la tarifa
 
@@ -70,7 +75,7 @@ El total es la bajada de bandera, más las cuadras completas, más la espera cob
 - Cuadras: se redondea para abajo. 350 m son 3 cuadras; la cuarta se suma al llegar a 400 m.
 - Espera: un bloque empezado se cobra entero ("o fracción"). Con bloque de 1 minuto equivale a cobrar por minuto.
 - La espera solo cuenta mientras está activa, ya sea con el botón o en modo automático.
-- Redondeo: al múltiplo más cercano de 10, 50 o 100 pesos.
+- Redondeo: al múltiplo más cercano de 10, 50 o 100 pesos; la mitad redondea para arriba.
 
 Ejemplo con valores de prueba (bandera 1000, cuadra 100, 5 min gratis, bloque de 1 min a 100):
 
@@ -87,6 +92,8 @@ Cómo el GPS cuenta metros (valores iniciales, se ajustan con las pruebas):
 - Solo se suma un tramo cuando el auto se alejó al menos 10 m (o la precisión, si es mayor) del último punto aceptado. Así el "temblor" del GPS estando parado no suma.
 - Se descartan saltos imposibles, de más de 150 km/h.
 - "Parado" para la espera automática: menos de 5 km/h.
+- Si el GPS no informa la velocidad, se calcula con la distancia y el tiempo entre puntos aceptados.
+- Sin señal: la espera automática mantiene el estado que tenía (si estaba contando, sigue; si no, no arranca). Cuando vuelve la señal se suma la distancia desde el último punto, sin inventar recorrido. A confirmar con la prueba real.
 
 ## Tecnología y estructura
 
@@ -94,16 +101,19 @@ Es un proyecto nativo de Android Studio en Kotlin, sin servidor ni claves pagas.
 
 | Parte | Herramienta | Nota |
 | --- | --- | --- |
-| Lenguaje e interfaz | Kotlin + Jetpack Compose (Material 3) | minSdk 24 (Android 7), targetSdk 35 |
+| Lenguaje e interfaz | Kotlin + Jetpack Compose (Material 3) | minSdk 24 (Android 7), compileSdk y targetSdk 36 |
 | Mapa | osmdroid (OpenStreetMap) | Gratis, sin clave |
-| Buscar direcciones | Nominatim | Gratis, límite de 1 consulta por segundo |
+| Buscar direcciones | Nominatim | Gratis; máximo 1 consulta por segundo, User-Agent propio de la app y caché de búsquedas |
 | Ruta por calles | OSRM (servidor público) | Gratis, respeta las manos |
-| GPS | LocationManager + servicio en primer plano | No depende de Google Play Services |
-| Tarifa | DataStore | Guardado en el teléfono |
-| Historial | Room (SQLite) | Guardado en el teléfono |
+| GPS | LocationManager + servicio en primer plano de tipo `location` | No depende de Google Play Services |
+| Permisos | Ubicación precisa, notificaciones (Android 13+), `FOREGROUND_SERVICE_LOCATION` (Android 14+), vibración, excepción de batería | Se piden la primera vez que se abre |
+| Tarifa y viaje en curso | DataStore | Guardado en el teléfono; el viaje en curso cada 5 s |
+| Historial | Room (SQLite) | Guardado en el teléfono, con la tarifa de cada viaje |
+| Respaldo | Copia de seguridad automática de Android + exportar CSV | Sin servidor propio |
+| Firma | Keystore propio (`remis.jks`) | Se guarda con respaldo fuera de la PC (ver Riesgos) |
 | Tests | JUnit | Corren en la PC con `./gradlew test` |
 
-La idea central es que el cálculo del taxímetro sea una clase de Kotlin puro (`Taximetro`) que recibe puntos (posición, precisión, velocidad, hora) y no sabe de dónde vienen. La alimentan tres fuentes intercambiables: el GPS real, el simulador interno y el emulador. Así se prueba igual que en el auto.
+La idea central es que el cálculo del taxímetro sea una clase de Kotlin puro (`Taximetro`) que recibe puntos (posición, precisión, velocidad, hora) y no sabe de dónde vienen. La alimentan dos fuentes intercambiables: el GPS real y el simulador (desde un botón de la app o por una orden desde la PC). Así se prueba igual que en el auto.
 
 ```
 Remis/
@@ -114,7 +124,9 @@ Remis/
     gps/TaximetroService.kt  servicio en primer plano + notificación
     gps/FuenteUbicacion.kt   GPS real / simulado
     datos/TarifaRepo.kt      guardar configuración
-    datos/Historial*.kt      Room: viajes guardados
+    datos/ViajeEnCurso.kt    estado del viaje para continuarlo si la app se cierra
+    datos/Historial*.kt      Room: viajes guardados (con la tarifa usada)
+    datos/ExportarCsv.kt     exportar historial
     red/Geo.kt               Nominatim y OSRM
     ui/TaximetroScreen.kt
     ui/BotonMantener.kt      botón de 1,5 s con progreso y vibración
@@ -122,10 +134,19 @@ Remis/
     ui/HistorialScreen.kt
     ui/ConfigScreen.kt
     ui/MapaOsm.kt
-  app/src/debug/             simulador y registro GPS (solo versión de prueba)
+  app/src/debug/             simulador, receptor de órdenes por adb y registro GPS (solo versión de prueba)
   app/src/test/              tests del cálculo y del filtro GPS
-  tools/simular_viaje.py     script para el emulador
+  tools/rutas/               recorridos de prueba (JSON)
+  tools/simular_viaje.py     manda un recorrido al celular y arranca la simulación
 ```
+
+### Entorno de desarrollo (ya instalado en la PC)
+
+- Android Studio (build 262) con su Java incluido, y JDK 17 en `~\.jdks`.
+- Android SDK en `%LOCALAPPDATA%\Android\Sdk`: plataformas 34 y 37 (la 36 se baja al crear el proyecto), build-tools 34, 36 y 37.
+- adb en `platform-tools` del SDK (no está en el PATH; se usa con la ruta completa).
+- Python 3.13 para `simular_viaje.py`.
+- Sin emulador: no hace falta, se prueba en tu Samsung.
 
 ## Pruebas
 
@@ -144,52 +165,72 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Espera en bloques de 5 min | Un bloque empezado se cobra entero |
 | Salto de 500 m en 1 s | Se descarta |
 | Señal perdida 40 s y vuelve 300 m más adelante | Suma los 300 m, sin inventar |
+| Señal perdida estando en espera automática | La espera sigue contando |
+| Señal perdida en movimiento | La espera no arranca |
+| Lecturas sin velocidad | La velocidad se calcula con distancia y tiempo |
 | Lecturas con precisión de 50 m | Se ignoran |
 | Redondeo a 100 pesos | 2640 da 2600; 2650 da 2700 |
+| Viaje guardado a mitad y recuperado | Sigue con los mismos metros, espera y total |
+| Cambio de tarifa después de un viaje | El total guardado no cambia |
 | Botón Terminar soltado a 1,2 s | El viaje sigue |
 
-### 2. Script para el emulador (`tools/simular_viaje.py`)
+### 2. Simulación en tu Samsung (versión de prueba)
 
-- Manda una posición por segundo al emulador de Android Studio con `adb emu geo fix`.
-- Ruta por defecto: Molinari 1865 a Romero 914, con una parada de 6 minutos en el medio.
-- Parámetros: archivo de ruta, velocidad (km/h), dónde y cuánto parar, y ruido de GPS para imitar uno real.
-- Uso: abrir la app en el emulador, apretar Iniciar y correr el script.
+- Desde la PC, por depuración inalámbrica (o cable): se instala la app, se leen los logs, se sacan capturas de pantalla y se bajan archivos.
+- Botón **Simular viaje**: recorre una ruta dentro de la app, sin moverse de casa.
+- `tools/simular_viaje.py`: copia un recorrido al celular (`adb push`) y le da la orden de arrancarlo (`adb shell am broadcast`), sin tocar el celular.
+  - Parámetros: archivo de ruta, velocidad (km/h), dónde y cuánto parar, ruido de GPS y cortes de señal.
+  - Ruta por defecto: Molinari 1865 a Romero 914, con una parada de 6 minutos en el medio.
+- La simulación entra por la misma `FuenteUbicacion` que el GPS real, así que prueba exactamente el mismo cálculo.
 
-### 3. En el celular (versión de prueba)
+### 3. En el auto
 
-- Se instala por depuración inalámbrica desde Android Studio (*Pair Devices Using Wi-Fi*).
-- Botón **Simular viaje**: recorre la misma ruta dentro de la app, sin moverse de casa.
-- **Registro GPS**: guarda cada lectura (hora, posición, precisión, velocidad, si sumó o no) y se exporta como archivo después de una vuelta real en el auto.
-- Prueba real: un recorrido conocido, comparando las cuadras de la app con las contadas a mano o en un mapa.
-- Las dos herramientas solo existen en la versión de prueba; la que usan tus viejos no las trae.
+- **Registro GPS**: guarda cada lectura (hora, posición, precisión, velocidad, si sumó o no) y se exporta como archivo después de una vuelta real.
+- Prueba real con tu Samsung: un recorrido conocido, comparando las cuadras de la app con las contadas a mano o en un mapa. Incluir una vuelta con la pantalla apagada.
+- Antes de entregar, una vuelta corta con el **Motorola**: es el único celular que no se prueba en el día a día y su ahorro de batería funciona distinto que el de Samsung.
+- Las herramientas de prueba (simulador, órdenes por adb, registro GPS) solo existen en la versión de prueba; la que usan tus viejos no las trae.
+
+### Conexión inalámbrica con tu Samsung
+
+1. Activar Opciones de desarrollador: Ajustes > Acerca del teléfono > Información de software > tocar 7 veces **Número de compilación**.
+2. Ajustes > Opciones de desarrollador > **Depuración inalámbrica**: activarla, con el celular y la PC en el mismo Wi-Fi.
+3. **Vincular dispositivo con código de vinculación**: pasar la IP:puerto y el código de 6 dígitos de esa ventana. Se hace una sola vez.
+4. Para conectar: la IP:puerto que aparece en la pantalla principal de Depuración inalámbrica. Es distinto del puerto de vinculación y cambia cada vez que se reactiva.
 
 ## Orden de trabajo e instalación
 
 Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el final.
 
-1. Proyecto base, pestañas, permisos y Configuración con el cálculo de la tarifa, con sus tests.
-2. Clase `Taximetro` con el filtro GPS y la espera, con sus tests.
-3. Pantalla Taxímetro, servicio en primer plano y botón de 1,5 s.
-4. Simulador interno, registro GPS y `simular_viaje.py`.
-5. Historial.
+1. Proyecto base, keystore propio, pestañas, permisos y Configuración con el cálculo de la tarifa, con sus tests.
+2. Clase `Taximetro` con el filtro GPS, la espera, la velocidad calculada y el manejo sin señal, con sus tests.
+3. Pantalla Taxímetro, servicio en primer plano, botón de 1,5 s, **Reanudar** y **Continuar viaje**. Primera instalación en tu Samsung.
+4. Simulador interno, órdenes por adb, registro GPS y `simular_viaje.py`.
+5. Historial, con la tarifa de cada viaje y exportar CSV.
 6. Presupuesto con mapa, búsqueda y ruta.
-7. Prueba real en el auto con tu Samsung, ajuste del filtro y después instalación en los celulares de tus viejos.
+7. Prueba real en el auto con tu Samsung, ajuste del filtro, vuelta corta con el Motorola y después instalación en los celulares de tus viejos.
 
 ### Instalación en los celulares de tus viejos
 
-- En Android Studio: *Build > Build APK(s)*. Para uso familiar alcanza con la APK de debug; si querés, después se firma una release.
+- En Android Studio: *Build > Generate Signed App Bundle or APK > APK*, firmada con `remis.jks`. Subir el `versionCode` en cada versión nueva.
 - Pasar la APK por WhatsApp o cable y habilitar "instalar apps desconocidas" la primera vez.
 - Primera vez que se abre: permitir **ubicación precisa** (no la aproximada) y **notificaciones**.
 - **Samsung**: Ajustes > Batería > Límites de uso en segundo plano, y poner Remis en "Apps que nunca se suspenden". La app tiene un botón que lleva ahí.
-- **Motorola**: Ajustes > Batería > Uso de la app > Sin restricciones.
-- Actualizar: instalar la APK nueva encima. La tarifa y el historial se mantienen.
+- **Motorola**: Ajustes > Batería > Uso de la app > Sin restricciones (en algunos modelos: Ajustes > Apps > Remis > Batería > Sin restricciones).
+- Verificar que la copia de seguridad de Google esté activa (Samsung: Ajustes > Cuentas y copia de seguridad; Motorola: Ajustes > Sistema > Copia de seguridad).
+- Actualizar: instalar la APK nueva encima (misma firma). La tarifa y el historial se mantienen.
 
 ### Riesgos
 
 | Riesgo | Qué se hace |
 | --- | --- |
 | El GPS suma de más o de menos en calles con árboles o edificios | Ajustar el filtro con los registros de la prueba real |
-| El teléfono corta la app con la pantalla apagada | Excepción de batería, servicio en primer plano y aviso en pantalla si se perdió señal |
+| El teléfono corta la app con la pantalla apagada | Excepción de batería, servicio en primer plano, aviso si se perdió señal y **Continuar viaje** al volver a abrir |
+| El Motorola se comporta distinto que el Samsung de pruebas | Vuelta corta de prueba con el Motorola antes de entregar |
+| Se pierde el keystore (`remis.jks`) | No se podría actualizar sin desinstalar (y se perdería el historial). Guardar copia del archivo y sus contraseñas fuera de la PC |
 | Una dirección no tiene número cargado en OpenStreetMap | La búsqueda devuelve la calle; se ajusta tocando el mapa |
 | Los servidores públicos de Nominatim u OSRM no responden | Solo afecta a Presupuesto; el taxímetro sigue funcionando |
-| Se borra la app y se pierde el historial | Opcional a futuro: exportar el historial a un archivo |
+| Se borra la app y se pierde el historial | Copia de seguridad de Google y exportar a CSV |
+
+## Preguntas abiertas
+
+- Cómo se comporta la espera cuando se pierde la señal: confirmar con la prueba real.
