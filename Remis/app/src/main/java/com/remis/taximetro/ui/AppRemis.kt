@@ -25,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.remis.taximetro.R
+import com.remis.taximetro.datos.HistorialRepo
 import com.remis.taximetro.datos.TarifaRepo
 import com.remis.taximetro.gps.ControlViaje
 
@@ -36,7 +37,7 @@ enum class Pestana(val titulo: String, @DrawableRes val icono: Int) {
 }
 
 @Composable
-fun AppRemis(tarifaRepo: TarifaRepo, control: ControlViaje) {
+fun AppRemis(tarifaRepo: TarifaRepo, historialRepo: HistorialRepo, control: ControlViaje) {
     val context = LocalContext.current
     var pestana by rememberSaveable { mutableStateOf(Pestana.TAXIMETRO) }
     val tarifa by tarifaRepo.tarifa.collectAsStateWithLifecycle(initialValue = null)
@@ -94,11 +95,7 @@ fun AppRemis(tarifaRepo: TarifaRepo, control: ControlViaje) {
                 texto = "Acá vas a poder calcular un viaje con origen y destino en el mapa. Se hace en el paso 6.",
                 modifier = modifier,
             )
-            Pestana.HISTORIAL -> PantallaPendiente(
-                titulo = "Historial",
-                texto = "Acá van a aparecer los viajes terminados, con los totales del día y del mes. Se hace en el paso 5.",
-                modifier = modifier,
-            )
+            Pestana.HISTORIAL -> HistorialScreen(repo = historialRepo, modifier = modifier)
             Pestana.AJUSTES -> ConfigScreen(repo = tarifaRepo, modifier = modifier)
         }
     }

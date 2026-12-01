@@ -2,20 +2,25 @@ package com.remis.taximetro.gps
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.remis.taximetro.calculo.EstadoViaje
 import com.remis.taximetro.calculo.Fase
 import com.remis.taximetro.calculo.Punto
 import com.remis.taximetro.calculo.Tarifa
 import com.remis.taximetro.calculo.Taximetro
+import com.remis.taximetro.calculo.ViajeHistorial
+import com.remis.taximetro.datos.HistorialRepo
 import com.remis.taximetro.datos.TarifaRepo
 import com.remis.taximetro.datos.ViajeGuardado
 import com.remis.taximetro.datos.ViajeRepo
 import com.remis.taximetro.prueba.Prueba
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,10 +55,13 @@ class ControlViaje(
     private val app: Context,
     private val tarifaRepo: TarifaRepo,
     private val viajeRepo: ViajeRepo,
+    private val historialRepo: HistorialRepo,
     private val reloj: () -> Long = System::currentTimeMillis,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var taxi: Taximetro? = null
+    /** Id en el historial del viaje recién terminado (para sacarlo si se reanuda). */
+    private var guardadoEnHistorial: Deferred<Long?>? = null
     private var reanudarHastaMs: Long? = null
     private var finReanudar: Job? = null
     private var ultimoGuardadoMs = 0L
@@ -99,6 +107,20 @@ class ControlViaje(
         guardar()
     }
 
+    /** El viaje que quedó cortado se da por terminado donde se guardó por última vez, y va al historial. */
+    fun terminarPendiente() {
+        val guardado = _ui.value.pendiente ?: return
+        if (taxi != null) return
+        val t = Taximetro.restaurar(guardado.instantanea)
+        t.terminar(guardado.guardadoMs)
+        taxi = t
+        reanudarHastaMs = null
+        guardarEnHistorial(t, guardado.guardadoMs)
+        _ui.update { it.copy(pendiente = null) }
+        scope.launch { viajeRepo.borrar() }
+        publicar()
+    }
+
     fun descartarPendiente() {
         _ui.update { it.copy(pendiente = null) }
         scope.launch { viajeRepo.borrar() }
@@ -115,6 +137,7 @@ class ControlViaje(
         if (t.fase != Fase.EN_CURSO) return
         val ahora = reloj()
         t.terminar(ahora)
+        guardarEnHistorial(t, ahora)
         detenerServicio()
         Prueba.viajeTerminado()
         scope.launch { viajeRepo.borrar() }
@@ -133,6 +156,10 @@ class ControlViaje(
         val hasta = reanudarHastaMs ?: return
         if (t.fase != Fase.TERMINADO || reloj() > hasta) return
         t.reanudar()
+        // El viaje sigue: sale del historial hasta que se vuelva a terminar.
+        val enHistorial = guardadoEnHistorial
+        guardadoEnHistorial = null
+        scope.launch { enHistorial?.await()?.let { historialRepo.borrar(it) } }
         Prueba.viajeIniciado(app, t.inicioMs)
         reanudarHastaMs = null
         finReanudar?.cancel()
@@ -141,10 +168,11 @@ class ControlViaje(
         guardar()
     }
 
-    /** Cierra el viaje terminado y deja todo listo para el próximo. (En el paso 5 se guarda en el historial.) */
+    /** Cierra el viaje terminado (ya está en el historial) y deja todo listo para el próximo. */
     fun nuevoViaje() {
         if (taxi?.fase == Fase.EN_CURSO) return
         taxi = null
+        guardadoEnHistorial = null
         reanudarHastaMs = null
         finReanudar?.cancel()
         publicar()
@@ -189,6 +217,21 @@ class ControlViaje(
                 gpsApagado = gpsApagado && t?.fase == Fase.EN_CURSO,
                 errorGps = errorGps && t?.fase == Fase.EN_CURSO,
             )
+        }
+    }
+
+    private fun guardarEnHistorial(t: Taximetro, finMs: Long) {
+        val viaje = ViajeHistorial.desde(
+            estado = t.estado(finMs),
+            tarifa = t.tarifa,
+            inicioMs = t.inicioMs,
+            finMs = finMs,
+            simulado = Prueba.simulando != null,
+        )
+        guardadoEnHistorial = scope.async {
+            runCatching { historialRepo.insertar(viaje) }
+                .onFailure { Log.e("Remis", "No se pudo guardar el viaje en el historial", it) }
+                .getOrNull()
         }
     }
 

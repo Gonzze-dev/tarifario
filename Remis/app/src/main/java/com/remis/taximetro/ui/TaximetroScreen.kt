@@ -63,6 +63,7 @@ fun TaximetroScreen(
             permisos = permisos,
             onIniciar = control::iniciar,
             onContinuar = control::continuarPendiente,
+            onTerminarPendiente = control::terminarPendiente,
             onDescartar = control::descartarPendiente,
             onPedirPermisos = onPedirPermisos,
             modifier = modifier,
@@ -96,6 +97,7 @@ private fun PantallaInicio(
     permisos: EstadoPermisos,
     onIniciar: () -> Unit,
     onContinuar: () -> Unit,
+    onTerminarPendiente: () -> Unit,
     onDescartar: () -> Unit,
     onPedirPermisos: () -> Unit,
     modifier: Modifier,
@@ -108,7 +110,7 @@ private fun PantallaInicio(
     ) {
         Text("Taxímetro", style = MaterialTheme.typography.headlineMedium)
 
-        ui.pendiente?.let { TarjetaPendiente(it, onContinuar, onDescartar) }
+        ui.pendiente?.let { TarjetaPendiente(it, onContinuar, onTerminarPendiente, onDescartar) }
 
         if (!permisos.todoOk) TarjetaPermisos(permisos, onPedirPermisos)
 
@@ -132,7 +134,12 @@ private fun PantallaInicio(
 }
 
 @Composable
-private fun TarjetaPendiente(guardado: ViajeGuardado, onContinuar: () -> Unit, onDescartar: () -> Unit) {
+private fun TarjetaPendiente(
+    guardado: ViajeGuardado,
+    onContinuar: () -> Unit,
+    onTerminar: () -> Unit,
+    onDescartar: () -> Unit,
+) {
     // Cómo estaba el viaje la última vez que se guardó.
     val e = remember(guardado) { Taximetro.restaurar(guardado.instantanea).estado(guardado.guardadoMs) }
     Card(
@@ -152,6 +159,9 @@ private fun TarjetaPendiente(guardado: ViajeGuardado, onContinuar: () -> Unit, o
             )
             Button(onClick = onContinuar, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
                 Text("Continuar viaje")
+            }
+            OutlinedButton(onClick = onTerminar, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text("Terminar y guardar")
             }
             OutlinedButton(onClick = onDescartar, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text("Descartar")

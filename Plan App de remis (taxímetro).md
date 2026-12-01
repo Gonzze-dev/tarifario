@@ -110,7 +110,7 @@ Es un proyecto nativo de Android Studio en Kotlin, sin servidor ni claves pagas.
 | GPS | LocationManager + servicio en primer plano de tipo `location` | No depende de Google Play Services |
 | Permisos | Ubicación precisa, notificaciones (Android 13+), `FOREGROUND_SERVICE_LOCATION` (Android 14+), vibración, excepción de batería | Se piden la primera vez que se abre |
 | Tarifa y viaje en curso | DataStore | Guardado en el teléfono; el viaje en curso cada 5 s |
-| Historial | Room (SQLite) | Guardado en el teléfono, con la tarifa de cada viaje |
+| Historial | SQLite directo (`SQLiteOpenHelper`) | Guardado en el teléfono, con la tarifa de cada viaje. Sin Room: es una sola tabla y así no hace falta el procesador de anotaciones (KSP), que con AGP 9 / Kotlin 2.4 complica la compilación |
 | Respaldo | Copia de seguridad automática de Android + exportar CSV | Sin servidor propio |
 | Firma | Keystore propio en `C:\Users\Gonzalo\keystores\remis.jks`; contraseña en `Remis/keystore.properties` (fuera de Git) | Guardar copia de los dos archivos fuera de la PC (ver Riesgos) |
 | Tests | JUnit | Corren en la PC con `./gradlew test` |
@@ -132,8 +132,8 @@ Remis/
     gps/FuenteUbicacion.kt   GPS real / simulado
     datos/ViajeRepo.kt       viaje en curso guardado (para "Continuar viaje")
     datos/TarifaRepo.kt      guardar configuración
-    datos/Historial*.kt      Room: viajes guardados (con la tarifa usada)
-    datos/ExportarCsv.kt     exportar historial
+    calculo/Historial.kt     viaje guardado, totales del día y del mes, exportar a CSV (puro, testeable)
+    datos/HistorialRepo.kt   SQLite: viajes guardados (con la tarifa usada)
     red/Geo.kt               Nominatim y OSRM
     ui/AppRemis.kt           pestañas y pedido de permisos
     ui/Sistema.kt            permisos, batería y ajustes del teléfono
@@ -143,7 +143,7 @@ Remis/
     ui/TaximetroScreen.kt
     ui/BotonMantener.kt      botón de 1,5 s con progreso y vibración
     ui/PresupuestoScreen.kt
-    ui/HistorialScreen.kt
+    ui/HistorialScreen.kt    lista por día, totales, detalle, borrar y compartir el CSV
     ui/ConfigScreen.kt
     ui/MapaOsm.kt
   app/src/debug/             solo versión de prueba:
@@ -194,6 +194,8 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Redondeo a 100 pesos | 2640 da 2600; 2650 da 2700 |
 | Viaje guardado a mitad y recuperado | Sigue con los mismos metros, espera y total |
 | Cambio de tarifa después de un viaje | El total guardado no cambia |
+| Totales con viajes de ayer a las 23:59, del mes pasado y del año pasado | Hoy y el mes cuentan solo los suyos (hora argentina) |
+| Exportar dos viajes a CSV | Separador ";", acentos, del más viejo al más nuevo |
 | Botón Terminar soltado a 1,2 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 1200 ms) |
 | Viaje en curso guardado en el teléfono y leído de nuevo | Igual, sin restos del anterior |
 
@@ -235,7 +237,11 @@ Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el 
    - Las lecturas se marcan con la hora del teléfono al recibirlas, así toda la cuenta usa un solo reloj.
    - Falta probar con la pantalla apagada y en movimiento: queda para el simulador (paso 4) y la prueba en el auto (paso 7).
 4. ✅ Simulador interno, órdenes por adb, registro GPS y `simular_viaje.py`. Probado en tu Samsung: 600 m con parada de 45 s y corte de 15 s, mandado desde la PC, midió 610 m (6 cuadras) y terminó solo; el registro GPS se bajó a la PC. El simulador encontró y se corrigieron dos problemas del filtro: el zigzag del temblor andando (umbral ×3 la precisión) y los metros perdidos cuando la señal vuelve con el auto ya parado. La versión release no trae nada de esto (verificado en la APK).
-5. Historial, con la tarifa de cada viaje y exportar CSV.
+5. ✅ Historial, con la tarifa de cada viaje y exportar CSV. Probado en tu Samsung: el viaje aparece al terminar, sale si se reanuda y vuelve al terminar de nuevo; detalle, borrar con confirmación y compartir el CSV (menú del teléfono: WhatsApp, Drive, Gmail…). Detalles:
+   - El viaje se guarda en el historial al **terminar**; si se reanuda, se saca hasta que se vuelva a terminar.
+   - Un viaje que quedó cortado ahora tiene tres opciones: **Continuar viaje**, **Terminar y guardar** (se cierra donde se guardó por última vez y va al historial) o **Descartar**.
+   - Lista agrupada por día ("Hoy", "Ayer", "Sábado 28/11"), totales de hoy y del mes, tocar un viaje muestra la cuenta completa y la tarifa con que se cobró.
+   - CSV con ";" y acentos para que lo abra bien Excel en español; en la versión de prueba marca los viajes simulados.
 6. Presupuesto con mapa, búsqueda y ruta.
 7. Prueba real en el auto con tu Samsung, ajuste del filtro, vuelta corta con el Motorola y después instalación en los celulares de tus viejos.
 
