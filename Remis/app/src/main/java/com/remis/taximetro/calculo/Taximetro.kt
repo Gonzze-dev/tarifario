@@ -8,6 +8,12 @@ data class ParametrosGps(
     val precisionMaximaM: Double = 30.0,
     /** Distancia mínima al último punto aceptado para sumar un tramo. */
     val distanciaMinimaM: Double = 10.0,
+    /**
+     * El tramo también tiene que superar la precisión informada por este factor. Con tramos cortos, el temblor
+     * del GPS hace zigzag y suma de más; con tramos largos se pierde un poco en las esquinas.
+     * Con el simulador (ruido de 4 a 12 m, recta y con esquinas): ×1 sumaba hasta +55 %; ×3 queda en ±2 %.
+     */
+    val factorPrecision: Double = 3.0,
     /** Más rápido que esto es un salto imposible del GPS. */
     val velocidadMaximaKmh: Double = 150.0,
     /** Por debajo de esto el auto está parado. */
@@ -18,6 +24,11 @@ data class ParametrosGps(
     val saltosParaReubicar: Int = 3,
     /** Cuando el GPS no informa velocidad, cuánto dura la última calculada si no hubo movimiento. */
     val segundosVelocidadVigente: Int = 3,
+    /**
+     * El freno por velocidad ("el GPS dice que está parado, no sumes") solo vale con señal continua.
+     * Si hubo un hueco más largo que esto, el auto pudo moverse en el medio y se suma lo andado.
+     */
+    val segundosSenalContinua: Int = 3,
 )
 
 enum class Fase { EN_CURSO, TERMINADO }
@@ -118,6 +129,8 @@ class Taximetro(
     private var esperandoDesdeMs: Long? = null
     private var paradoDesdeMs: Long? = null
     private val saltos = ArrayDeque<Punto>()
+
+    val metrosRecorridos: Double get() = metros
 
     fun nuevoPunto(pt: Punto): Lectura {
         if (fase == Fase.TERMINADO) return Lectura(TipoLectura.IGNORADO)
@@ -238,9 +251,10 @@ class Taximetro(
         val d = distanciaMetros(a, pt)
         val segundos = (pt.tiempoMs - a.tiempoMs) / 1000.0
         val umbral = if (informada != null) {
-            max(params.distanciaMinimaM, precision ?: 0.0)
+            max(params.distanciaMinimaM, params.factorPrecision * (precision ?: 0.0))
         } else {
-            max(params.distanciaMinimaM, (precision ?: 0.0) + (a.precisionM?.toDouble() ?: 0.0))
+            val suma = (precision ?: 0.0) + (a.precisionM?.toDouble() ?: 0.0)
+            max(params.distanciaMinimaM, max(suma, params.factorPrecision * (precision ?: 0.0)))
         }
 
         if (d < umbral) {
@@ -249,7 +263,9 @@ class Taximetro(
         }
         if (d / segundos > velocidadMaximaMs) return salto(pt)
         saltos.clear()
-        if (informada != null && informada < velocidadParadoMs) {
+        val senalContinua = anterior != null &&
+            pt.tiempoMs - anterior.tiempoMs <= params.segundosSenalContinua * 1000L
+        if (informada != null && informada < velocidadParadoMs && senalContinua) {
             return Lectura(TipoLectura.QUIETO) to informada
         }
 

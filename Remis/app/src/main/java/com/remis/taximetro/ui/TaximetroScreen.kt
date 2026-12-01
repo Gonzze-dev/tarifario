@@ -40,6 +40,7 @@ import com.remis.taximetro.calculo.Taximetro
 import com.remis.taximetro.datos.ViajeGuardado
 import com.remis.taximetro.gps.ControlViaje
 import com.remis.taximetro.gps.UiViaje
+import com.remis.taximetro.prueba.Prueba
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -56,6 +57,7 @@ fun TaximetroScreen(
     val t = ui.tarifa
     when {
         estado == null || t == null -> PantallaInicio(
+            control = control,
             ui = ui,
             tarifa = tarifa,
             permisos = permisos,
@@ -88,6 +90,7 @@ fun TaximetroScreen(
 
 @Composable
 private fun PantallaInicio(
+    control: ControlViaje,
     ui: UiViaje,
     tarifa: Tarifa?,
     permisos: EstadoPermisos,
@@ -122,6 +125,7 @@ private fun PantallaInicio(
             ui.pendiente != null -> Aviso("Primero elegí qué hacer con el viaje sin terminar.")
             !permisos.ubicacionPrecisa -> Aviso("Para iniciar hace falta el permiso de ubicación precisa.")
         }
+        Prueba.BotonesInicio(control, habilitado = puedeIniciar)
 
         tarifa?.let { ResumenTarifa(it) }
     }
@@ -276,6 +280,7 @@ private fun AvisoGps(ui: UiViaje, estado: EstadoViaje) {
             "GPS $precision · ${estado.velocidadKmh.roundToInt()} km/h" to false
         }
     }
+    val simulacion = Prueba.simulando?.let { "SIMULACIÓN «$it» · " } ?: ""
     Surface(
         color = if (malo) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = if (malo) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -283,7 +288,7 @@ private fun AvisoGps(ui: UiViaje, estado: EstadoViaje) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            texto,
+            simulacion + texto,
             style = if (malo) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
         )

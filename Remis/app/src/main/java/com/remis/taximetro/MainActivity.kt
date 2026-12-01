@@ -1,21 +1,32 @@
 package com.remis.taximetro
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.remis.taximetro.prueba.Prueba
 import com.remis.taximetro.ui.AppRemis
 import com.remis.taximetro.ui.tema.RemisTheme
 
 class MainActivity : ComponentActivity() {
+    private val app get() = application as RemisApp
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val app = application as RemisApp
         setContent {
             RemisTheme {
                 AppRemis(tarifaRepo = app.tarifaRepo, control = app.controlViaje)
             }
         }
+        // Órdenes por adb de la versión de prueba (en la versión normal no hace nada).
+        if (savedInstanceState == null) Prueba.procesarIntent(this, intent, app.controlViaje)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        Prueba.procesarIntent(this, intent, app.controlViaje)
     }
 }

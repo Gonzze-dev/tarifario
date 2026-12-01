@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import com.remis.taximetro.RemisApp
+import com.remis.taximetro.prueba.Prueba
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,7 +51,8 @@ class TaximetroService : Service() {
         }
 
         if (fuente == null) {
-            fuente = GpsReal(this).also { gps ->
+            // En la versión de prueba puede venir una simulación en lugar del GPS.
+            fuente = (Prueba.fuente(this) ?: GpsReal(this)).also { gps ->
                 try {
                     gps.empezar(onPunto = control::nuevaLectura, onDisponible = control::ubicacionDisponible)
                 } catch (e: SecurityException) {

@@ -89,8 +89,8 @@ Ejemplo con valores de prueba (bandera 1000, cuadra 100, 5 min gratis, bloque de
 Cómo el GPS cuenta metros (valores iniciales, se ajustan con las pruebas):
 
 - Se descartan lecturas con precisión peor que 30 m.
-- Se mide desde un **ancla**, el último punto aceptado. Solo se suma un tramo cuando el auto se alejó del ancla al menos 10 m (o la precisión, si es mayor). Así el "temblor" del GPS estando parado no suma, y lo que se avanza despacio no se pierde: se suma en línea recta cuando el tramo completa el umbral.
-- Si el GPS informa que va a menos de 5 km/h, no se suma aunque la posición se haya corrido (la velocidad del GPS es más confiable que la posición estando quieto). El ancla queda quieta.
+- Se mide desde un **ancla**, el último punto aceptado. Solo se suma un tramo cuando el auto se alejó del ancla al menos 10 m o **3 veces la precisión** que informa el GPS, lo que sea mayor. Así el "temblor" del GPS no suma, y lo que se avanza despacio no se pierde: se suma en línea recta cuando el tramo completa el umbral. (Con ×1, el simulador mostró que andando con un GPS que tiembla 8–12 m se sumaba +18 % a +55 % por el zigzag; con ×3 el error queda en ±2 %, en recta y con esquinas.)
+- Si el GPS informa que va a menos de 5 km/h, no se suma aunque la posición se haya corrido (la velocidad del GPS es más confiable que la posición estando quieto). El ancla queda quieta. Este freno vale **solo con señal continua**: si hubo un hueco de más de 3 s, una posición lejana con velocidad 0 quiere decir que el auto se movió durante el corte (por ejemplo, entró a un garaje y estacionó), y se suma.
 - Si el GPS no informa velocidad: el tramo tiene que superar la suma de las precisiones del ancla y del punto nuevo, y la velocidad se calcula con distancia y tiempo. Si no hubo movimiento en 3 s, cuenta como parado.
 - Se descartan saltos imposibles, de más de 150 km/h. Si llegan 3 saltos seguidos y coherentes entre sí, el equivocado era el ancla (pasa con la primera lectura al prender el GPS): se mide desde ahí, sin sumar.
 - "Parado" para la espera automática: menos de 5 km/h. La espera arranca a los N segundos parado; esos N segundos no se cobran.
@@ -146,8 +146,12 @@ Remis/
     ui/HistorialScreen.kt
     ui/ConfigScreen.kt
     ui/MapaOsm.kt
-  app/src/debug/             simulador, receptor de órdenes por adb y registro GPS (solo versión de prueba)
+  app/src/debug/             solo versión de prueba:
+    java/.../prueba/         Prueba (enganches y órdenes por adb), Simulacion, FuenteSimulada, RegistroGps
+    assets/rutas/centro.json ruta por defecto del simulador
+  app/src/release/           Prueba vacío: la versión del auto no trae herramientas de prueba
   app/src/test/              tests del cálculo y del filtro GPS
+  app/src/testDebug/         tests del simulador contra el taxímetro
   tools/rutas/               recorridos de prueba (JSON)
   tools/simular_viaje.py     manda un recorrido al celular y arranca la simulación
 ```
@@ -184,6 +188,7 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Señal perdida 40 s y vuelve 300 m más adelante | Suma los 300 m, sin inventar |
 | Señal perdida estando en espera automática | La espera sigue contando |
 | Señal perdida en movimiento | La espera no arranca |
+| Señal perdida y vuelve con el auto ya parado | Suma lo andado durante el corte |
 | Lecturas sin velocidad | La velocidad se calcula con distancia y tiempo |
 | Lecturas con precisión de 50 m | Se ignoran |
 | Redondeo a 100 pesos | 2640 da 2600; 2650 da 2700 |
@@ -195,11 +200,14 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 ### 2. Simulación en tu Samsung (versión de prueba)
 
 - Desde la PC, por depuración inalámbrica (o cable): se instala la app, se leen los logs, se sacan capturas de pantalla y se bajan archivos.
-- Botón **Simular viaje**: recorre una ruta dentro de la app, sin moverse de casa.
-- `tools/simular_viaje.py`: copia un recorrido al celular (`adb push`) y le da la orden de arrancarlo (`adb shell am broadcast`), sin tocar el celular.
-  - Parámetros: archivo de ruta, velocidad (km/h), dónde y cuánto parar, ruido de GPS y cortes de señal.
-  - Ruta por defecto: Molinari 1865 a Romero 914, con una parada de 6 minutos en el medio.
-- La simulación entra por la misma `FuenteUbicacion` que el GPS real, así que prueba exactamente el mismo cálculo.
+- Botón **Simular viaje**: recorre la ruta por defecto dentro de la app, sin moverse de casa.
+- `tools/simular_viaje.py`: le manda un recorrido al celular dentro de la orden (`adb shell am start ... --es ruta64 <JSON en base64>`) y lo arranca, sin tocar el celular. No se copia un archivo con `adb push`: la app no puede leer archivos que adb deja en su carpeta.
+  - Parámetros: archivo de ruta, velocidad (km/h), paradas y cortes de señal (`METROS:SEGUNDOS`), ruido y precisión del GPS, y `--terminar` para que el viaje termine solo al llegar.
+  - También: `--terminar-ahora` y `--bajar-registros CARPETA` (trae los CSV del registro GPS).
+  - Ruta por defecto: una ruta **inventada** por el centro de Gualeguaychú (2,6 km en 5 tramos, parada de 6 min a mitad). No se usó Molinari 1865 → Romero 914 para no mandar esas direcciones a un servicio externo; se puede armar después como archivo en `tools/rutas/`.
+  - `tools/rutas/recta-600.json`: 600 m derecho, para pruebas rápidas.
+- La simulación entra por la misma `FuenteUbicacion` que el GPS real, con la hora real del teléfono, así que prueba exactamente el mismo cálculo. En pantalla dice "SIMULACIÓN «nombre»".
+- El simulador también corre en la PC contra el taxímetro (tests de `src/testDebug`): rutas rectas y con esquinas, con ruido, paradas y cortes.
 
 ### 3. En el auto
 
@@ -226,7 +234,7 @@ Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el 
    - Al continuar un viaje cortado, si la espera estaba activa, el tiempo con la app cerrada cuenta como espera.
    - Las lecturas se marcan con la hora del teléfono al recibirlas, así toda la cuenta usa un solo reloj.
    - Falta probar con la pantalla apagada y en movimiento: queda para el simulador (paso 4) y la prueba en el auto (paso 7).
-4. Simulador interno, órdenes por adb, registro GPS y `simular_viaje.py`.
+4. ✅ Simulador interno, órdenes por adb, registro GPS y `simular_viaje.py`. Probado en tu Samsung: 600 m con parada de 45 s y corte de 15 s, mandado desde la PC, midió 610 m (6 cuadras) y terminó solo; el registro GPS se bajó a la PC. El simulador encontró y se corrigieron dos problemas del filtro: el zigzag del temblor andando (umbral ×3 la precisión) y los metros perdidos cuando la señal vuelve con el auto ya parado. La versión release no trae nada de esto (verificado en la APK).
 5. Historial, con la tarifa de cada viaje y exportar CSV.
 6. Presupuesto con mapa, búsqueda y ruta.
 7. Prueba real en el auto con tu Samsung, ajuste del filtro, vuelta corta con el Motorola y después instalación en los celulares de tus viejos.

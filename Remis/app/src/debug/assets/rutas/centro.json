@@ -1,0 +1,42 @@
+{
+  "nombre": "centro",
+  "descripcion": "Ruta inventada por el centro: 2,6 km en 5 tramos rectos, parada de 6 min a mitad de camino.",
+  "puntos": [
+    [
+      -33.0094,
+      -58.5172
+    ],
+    [
+      -33.0094,
+      -58.5107654
+    ],
+    [
+      -33.0058027,
+      -58.5107654
+    ],
+    [
+      -33.0058027,
+      -58.5075481
+    ],
+    [
+      -33.0129973,
+      -58.5075481
+    ],
+    [
+      -33.0129973,
+      -58.5129103
+    ]
+  ],
+  "kmh": 30,
+  "ruidoM": 4,
+  "precisionM": 5,
+  "paradas": [
+    {
+      "enMetros": 1300,
+      "segundos": 360
+    }
+  ],
+  "cortes": [],
+  "terminarAlFinal": false,
+  "semilla": 1
+}

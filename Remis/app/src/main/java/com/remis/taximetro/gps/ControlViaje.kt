@@ -11,6 +11,7 @@ import com.remis.taximetro.calculo.Taximetro
 import com.remis.taximetro.datos.TarifaRepo
 import com.remis.taximetro.datos.ViajeGuardado
 import com.remis.taximetro.datos.ViajeRepo
+import com.remis.taximetro.prueba.Prueba
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -77,7 +78,9 @@ class ControlViaje(
         scope.launch {
             if (taxi != null) return@launch
             val tarifa = tarifaRepo.tarifa.first()
-            taxi = Taximetro(tarifa, reloj())
+            val nuevo = Taximetro(tarifa, reloj())
+            taxi = nuevo
+            Prueba.viajeIniciado(app, nuevo.inicioMs)
             _ui.update { it.copy(pendiente = null) }
             arrancarServicio()
             publicar()
@@ -89,6 +92,7 @@ class ControlViaje(
         val guardado = _ui.value.pendiente ?: return
         if (taxi != null) return
         taxi = Taximetro.restaurar(guardado.instantanea)
+        Prueba.viajeIniciado(app, guardado.instantanea.inicioMs)
         _ui.update { it.copy(pendiente = null) }
         arrancarServicio()
         publicar()
@@ -112,6 +116,7 @@ class ControlViaje(
         val ahora = reloj()
         t.terminar(ahora)
         detenerServicio()
+        Prueba.viajeTerminado()
         scope.launch { viajeRepo.borrar() }
         reanudarHastaMs = ahora + SEGUNDOS_PARA_REANUDAR * 1000L
         finReanudar?.cancel()
@@ -128,6 +133,7 @@ class ControlViaje(
         val hasta = reanudarHastaMs ?: return
         if (t.fase != Fase.TERMINADO || reloj() > hasta) return
         t.reanudar()
+        Prueba.viajeIniciado(app, t.inicioMs)
         reanudarHastaMs = null
         finReanudar?.cancel()
         arrancarServicio()
@@ -147,7 +153,9 @@ class ControlViaje(
     // --- Desde el servicio ---
 
     fun nuevaLectura(p: Punto) {
-        taxi?.nuevoPunto(p) ?: return
+        val t = taxi ?: return
+        val lectura = t.nuevoPunto(p)
+        Prueba.lectura(p, lectura, t.metrosRecorridos)
         errorGps = false
         publicar()
     }

@@ -85,6 +85,16 @@ class TaximetroTest {
         assertEquals(500.0, e.metros, 10.0)
     }
 
+    @Test fun `senal perdida y vuelve con el auto ya parado suma lo andado en el corte`() {
+        // Ej.: entra a un garaje andando, pierde la señal, estaciona; al volver la señal el GPS dice 0 km/h.
+        val r = Recorrido().inicio().manejar(100.0)
+        val taxi = viaje(r)
+        val n = r.puntos.size
+        r.sinSenal(30, avanzaM = 200.0).parar(5)
+        taxi.alimentar(r, desdeIndice = n)
+        assertEquals(300.0, taxi.estado(r.t).metros, 10.0)
+    }
+
     @Test fun `lecturas con precision de 50 m se ignoran`() {
         val r = Recorrido().lecturasMalas(30, precision = 50f)
         val taxi = Taximetro(manual, T0)

@@ -1,0 +1,21 @@
+{
+  "nombre": "recta-600",
+  "descripcion": "600 m derecho hacia el norte, para pruebas rápidas.",
+  "puntos": [
+    [
+      -33.0094,
+      -58.5172
+    ],
+    [
+      -33.0040041,
+      -58.5172
+    ]
+  ],
+  "kmh": 40,
+  "ruidoM": 5,
+  "precisionM": 5,
+  "paradas": [],
+  "cortes": [],
+  "terminarAlFinal": false,
+  "semilla": 1
+}
