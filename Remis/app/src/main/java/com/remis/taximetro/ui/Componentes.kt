@@ -13,6 +13,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -25,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.remis.taximetro.calculo.Desglose
+import com.remis.taximetro.calculo.Tarifa
 
 /** Tarjeta con título, para agrupar campos. */
 @Composable
@@ -99,6 +103,25 @@ fun LineaImporte(concepto: String, importe: Long, destacado: Boolean = false) {
         Text(concepto, style = estilo, modifier = Modifier.weight(1f).padding(end = 12.dp))
         Text(pesos(importe), style = estilo, fontWeight = if (destacado) FontWeight.Bold else FontWeight.Medium)
     }
+}
+
+/** Cuenta completa: bandera, cuadras, espera, redondeo y total. La espera se omite si no hubo. */
+@Composable
+fun DetalleDesglose(d: Desglose, t: Tarifa) {
+    LineaImporte("Bajada de bandera", d.bandera)
+    LineaImporte("${cuadras(d.cuadras)} × ${pesos(t.precioCuadra)}", d.importeCuadras)
+    if (d.segundosEspera > 0) {
+        val bloques = if (d.bloquesEspera == 1L) "1 bloque" else "${d.bloquesEspera} bloques"
+        val deCuanto = if (t.minutosPorBloque == 1) "" else " de ${t.minutosPorBloque} min"
+        LineaImporte(
+            "Espera ${minutosSegundos(d.segundosEspera)} − ${t.minutosGratis} min gratis → " +
+                "$bloques$deCuanto × ${pesos(t.precioBloque)}",
+            d.importeEspera,
+        )
+    }
+    if (d.total != d.subtotal) LineaImporte("Sin redondear", d.subtotal)
+    HorizontalDivider(color = LocalContentColor.current.copy(alpha = 0.3f))
+    LineaImporte("Total", d.total, destacado = true)
 }
 
 /** Pantalla de una pestaña que todavía no está hecha. */

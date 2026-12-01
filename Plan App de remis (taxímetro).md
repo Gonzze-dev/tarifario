@@ -126,10 +126,12 @@ Remis/
     calculo/LimitesTarifa.kt rangos válidos de cada campo
     calculo/Punto.kt         lectura de ubicación + distancia entre dos puntos
     calculo/Taximetro.kt     filtro GPS, cuadras y espera (puro, testeable)
+    gps/ControlViaje.kt      viaje actual: iniciar, espera, terminar, reanudar, guardar cada 5 s
     gps/TaximetroService.kt  servicio en primer plano + notificación
+    gps/Notificacion.kt      notificación fija con el total
     gps/FuenteUbicacion.kt   GPS real / simulado
+    datos/ViajeRepo.kt       viaje en curso guardado (para "Continuar viaje")
     datos/TarifaRepo.kt      guardar configuración
-    datos/ViajeEnCurso.kt    estado del viaje para continuarlo si la app se cierra
     datos/Historial*.kt      Room: viajes guardados (con la tarifa usada)
     datos/ExportarCsv.kt     exportar historial
     red/Geo.kt               Nominatim y OSRM
@@ -187,7 +189,8 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Redondeo a 100 pesos | 2640 da 2600; 2650 da 2700 |
 | Viaje guardado a mitad y recuperado | Sigue con los mismos metros, espera y total |
 | Cambio de tarifa después de un viaje | El total guardado no cambia |
-| Botón Terminar soltado a 1,2 s | El viaje sigue |
+| Botón Terminar soltado a 1,2 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 1200 ms) |
+| Viaje en curso guardado en el teléfono y leído de nuevo | Igual, sin restos del anterior |
 
 ### 2. Simulación en tu Samsung (versión de prueba)
 
@@ -218,7 +221,11 @@ Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el 
 
 1. ✅ Proyecto base, keystore propio, pestañas, permisos y Configuración con el cálculo de la tarifa, con sus tests (26 tests). En la barra de abajo la pestaña se llama **Ajustes** para que entre el nombre.
 2. ✅ Clase `Taximetro` con el filtro GPS, la espera, la velocidad calculada y el manejo sin señal, con sus tests (21 tests; se verificó que romper cualquiera de las reglas del filtro hace fallar al menos uno). También guarda y recupera el viaje en curso (`Instantanea`) y permite terminar y reanudar.
-3. Pantalla Taxímetro, servicio en primer plano, botón de 1,5 s, **Reanudar** y **Continuar viaje**. Primera instalación en tu Samsung.
+3. ✅ Pantalla Taxímetro, servicio en primer plano, botón de 1,5 s, **Reanudar** y **Continuar viaje**. Probado en tu Samsung: GPS y servicio de ubicación andando, espera manual, TERMINAR soltado a 1,2 s no cierra y a 1,8 s sí, la app cerrada a la fuerza ofrece continuar, Reanudar y Nuevo viaje. Detalles:
+   - La pantalla no se apaga sola mientras hay un viaje en curso (en cualquier pestaña).
+   - Al continuar un viaje cortado, si la espera estaba activa, el tiempo con la app cerrada cuenta como espera.
+   - Las lecturas se marcan con la hora del teléfono al recibirlas, así toda la cuenta usa un solo reloj.
+   - Falta probar con la pantalla apagada y en movimiento: queda para el simulador (paso 4) y la prueba en el auto (paso 7).
 4. Simulador interno, órdenes por adb, registro GPS y `simular_viaje.py`.
 5. Historial, con la tarifa de cada viaje y exportar CSV.
 6. Presupuesto con mapa, búsqueda y ruta.

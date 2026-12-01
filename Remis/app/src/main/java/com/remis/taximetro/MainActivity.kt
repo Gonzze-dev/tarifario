@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         val app = application as RemisApp
         setContent {
             RemisTheme {
-                AppRemis(tarifaRepo = app.tarifaRepo)
+                AppRemis(tarifaRepo = app.tarifaRepo, control = app.controlViaje)
             }
         }
     }

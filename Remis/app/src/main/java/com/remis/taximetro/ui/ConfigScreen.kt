@@ -15,7 +15,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -207,25 +206,8 @@ private fun TarjetaEjemplo(tarifa: Tarifa?) {
             if (tarifa == null) {
                 Text("Corregí los campos en rojo para ver el ejemplo.", style = MaterialTheme.typography.bodyLarge)
             } else {
-                val minutosEjemplo = 8
-                val d = tarifa.calcular(
-                    metros = 10.0 * tarifa.metrosPorCuadra,
-                    segundosEspera = minutosEjemplo * 60L,
-                )
-                val cobrables = (minutosEjemplo - tarifa.minutosGratis).coerceAtLeast(0)
-                val bloques = if (d.bloquesEspera == 1L) "1 bloque" else "${d.bloquesEspera} bloques"
-                val deCuanto = if (tarifa.minutosPorBloque == 1) "" else " de ${tarifa.minutosPorBloque} min"
-
-                LineaImporte("Bajada de bandera", d.bandera)
-                LineaImporte("${d.cuadras} cuadras × ${pesos(tarifa.precioCuadra)}", d.importeCuadras)
-                LineaImporte(
-                    "Espera: $minutosEjemplo min − ${tarifa.minutosGratis} gratis = $cobrables min → " +
-                        "$bloques$deCuanto × ${pesos(tarifa.precioBloque)}",
-                    d.importeEspera,
-                )
-                if (d.total != d.subtotal) LineaImporte("Sin redondear", d.subtotal)
-                HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f))
-                LineaImporte("Total", d.total, destacado = true)
+                val d = tarifa.calcular(metros = 10.0 * tarifa.metrosPorCuadra, segundosEspera = 8 * 60L)
+                DetalleDesglose(d, tarifa)
             }
         }
     }
