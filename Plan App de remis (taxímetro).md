@@ -101,7 +101,7 @@ Es un proyecto nativo de Android Studio en Kotlin, sin servidor ni claves pagas.
 
 | Parte | Herramienta | Nota |
 | --- | --- | --- |
-| Lenguaje e interfaz | Kotlin + Jetpack Compose (Material 3) | minSdk 24 (Android 7), compileSdk y targetSdk 36 |
+| Lenguaje e interfaz | Kotlin + Jetpack Compose (Material 3) | minSdk 24 (Android 7), compileSdk 37, targetSdk 36 |
 | Mapa | osmdroid (OpenStreetMap) | Gratis, sin clave |
 | Buscar direcciones | Nominatim | Gratis; máximo 1 consulta por segundo, User-Agent propio de la app y caché de búsquedas |
 | Ruta por calles | OSRM (servidor público) | Gratis, respeta las manos |
@@ -110,7 +110,7 @@ Es un proyecto nativo de Android Studio en Kotlin, sin servidor ni claves pagas.
 | Tarifa y viaje en curso | DataStore | Guardado en el teléfono; el viaje en curso cada 5 s |
 | Historial | Room (SQLite) | Guardado en el teléfono, con la tarifa de cada viaje |
 | Respaldo | Copia de seguridad automática de Android + exportar CSV | Sin servidor propio |
-| Firma | Keystore propio (`remis.jks`) | Se guarda con respaldo fuera de la PC (ver Riesgos) |
+| Firma | Keystore propio en `C:\Users\Gonzalo\keystores\remis.jks`; contraseña en `Remis/keystore.properties` (fuera de Git) | Guardar copia de los dos archivos fuera de la PC (ver Riesgos) |
 | Tests | JUnit | Corren en la PC con `./gradlew test` |
 
 La idea central es que el cálculo del taxímetro sea una clase de Kotlin puro (`Taximetro`) que recibe puntos (posición, precisión, velocidad, hora) y no sabe de dónde vienen. La alimentan dos fuentes intercambiables: el GPS real y el simulador (desde un botón de la app o por una orden desde la PC). Así se prueba igual que en el auto.
@@ -118,8 +118,10 @@ La idea central es que el cálculo del taxímetro sea una clase de Kotlin puro (
 ```
 Remis/
   app/src/main/java/com/remis/taximetro/
-    MainActivity.kt          pestañas y permisos
+    MainActivity.kt          arranque de la pantalla
+    RemisApp.kt              objetos compartidos (repositorios)
     calculo/Tarifa.kt        datos de la tarifa + cálculo del total
+    calculo/LimitesTarifa.kt rangos válidos de cada campo
     calculo/Taximetro.kt     filtro GPS, cuadras y espera (puro, testeable)
     gps/TaximetroService.kt  servicio en primer plano + notificación
     gps/FuenteUbicacion.kt   GPS real / simulado
@@ -128,6 +130,11 @@ Remis/
     datos/Historial*.kt      Room: viajes guardados (con la tarifa usada)
     datos/ExportarCsv.kt     exportar historial
     red/Geo.kt               Nominatim y OSRM
+    ui/AppRemis.kt           pestañas y pedido de permisos
+    ui/Sistema.kt            permisos, batería y ajustes del teléfono
+    ui/Componentes.kt        tarjetas, campos y opciones reutilizables
+    ui/Formato.kt            "$ 2.600", "8:20"
+    ui/tema/Tema.kt          colores y letra grande
     ui/TaximetroScreen.kt
     ui/BotonMantener.kt      botón de 1,5 s con progreso y vibración
     ui/PresupuestoScreen.kt
@@ -143,7 +150,9 @@ Remis/
 ### Entorno de desarrollo (ya instalado en la PC)
 
 - Android Studio (build 262) con su Java incluido, y JDK 17 en `~\.jdks`.
-- Android SDK en `%LOCALAPPDATA%\Android\Sdk`: plataformas 34 y 37 (la 36 se baja al crear el proyecto), build-tools 34, 36 y 37.
+- Android SDK en `%LOCALAPPDATA%\Android\Sdk`: plataformas 34 y 37, build-tools 34, 36 y 37.
+- Versiones del proyecto (las de la plantilla de Android Studio, ya en caché): Gradle 9.9.1, AGP 9.5.1, Kotlin 2.4.21, Compose BOM 2026.09.00.
+- Compilar desde la terminal: `JAVA_HOME` apuntando al Java de Android Studio (`...\Android Studio\jbr`) y `./gradlew test assembleDebug` dentro de `Remis/`.
 - adb en `platform-tools` del SDK (no está en el PATH; se usa con la ruta completa).
 - Python 3.13 para `simular_viaje.py`.
 - Sin emulador: no hace falta, se prueba en tu Samsung.
@@ -201,7 +210,7 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 
 Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el final.
 
-1. Proyecto base, keystore propio, pestañas, permisos y Configuración con el cálculo de la tarifa, con sus tests.
+1. ✅ Proyecto base, keystore propio, pestañas, permisos y Configuración con el cálculo de la tarifa, con sus tests (26 tests). En la barra de abajo la pestaña se llama **Ajustes** para que entre el nombre.
 2. Clase `Taximetro` con el filtro GPS, la espera, la velocidad calculada y el manejo sin señal, con sus tests.
 3. Pantalla Taxímetro, servicio en primer plano, botón de 1,5 s, **Reanudar** y **Continuar viaje**. Primera instalación en tu Samsung.
 4. Simulador interno, órdenes por adb, registro GPS y `simular_viaje.py`.
