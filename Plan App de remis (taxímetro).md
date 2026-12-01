@@ -89,11 +89,13 @@ Ejemplo con valores de prueba (bandera 1000, cuadra 100, 5 min gratis, bloque de
 Cómo el GPS cuenta metros (valores iniciales, se ajustan con las pruebas):
 
 - Se descartan lecturas con precisión peor que 30 m.
-- Solo se suma un tramo cuando el auto se alejó al menos 10 m (o la precisión, si es mayor) del último punto aceptado. Así el "temblor" del GPS estando parado no suma.
-- Se descartan saltos imposibles, de más de 150 km/h.
-- "Parado" para la espera automática: menos de 5 km/h.
-- Si el GPS no informa la velocidad, se calcula con la distancia y el tiempo entre puntos aceptados.
-- Sin señal: la espera automática mantiene el estado que tenía (si estaba contando, sigue; si no, no arranca). Cuando vuelve la señal se suma la distancia desde el último punto, sin inventar recorrido. A confirmar con la prueba real.
+- Se mide desde un **ancla**, el último punto aceptado. Solo se suma un tramo cuando el auto se alejó del ancla al menos 10 m (o la precisión, si es mayor). Así el "temblor" del GPS estando parado no suma, y lo que se avanza despacio no se pierde: se suma en línea recta cuando el tramo completa el umbral.
+- Si el GPS informa que va a menos de 5 km/h, no se suma aunque la posición se haya corrido (la velocidad del GPS es más confiable que la posición estando quieto). El ancla queda quieta.
+- Si el GPS no informa velocidad: el tramo tiene que superar la suma de las precisiones del ancla y del punto nuevo, y la velocidad se calcula con distancia y tiempo. Si no hubo movimiento en 3 s, cuenta como parado.
+- Se descartan saltos imposibles, de más de 150 km/h. Si llegan 3 saltos seguidos y coherentes entre sí, el equivocado era el ancla (pasa con la primera lectura al prender el GPS): se mide desde ahí, sin sumar.
+- "Parado" para la espera automática: menos de 5 km/h. La espera arranca a los N segundos parado; esos N segundos no se cobran.
+- "Sin señal": 10 s sin lecturas buenas. La espera mantiene el estado que tenía: si estaba contando, sigue; si no, no arranca, y cuando vuelve la señal la cuenta de "parado" empieza de nuevo. Al volver se suma la distancia en línea recta desde el ancla, sin inventar recorrido.
+- Los valores son los iniciales; se ajustan con la prueba real (están todos juntos en `ParametrosGps`).
 
 ## Tecnología y estructura
 
@@ -122,6 +124,7 @@ Remis/
     RemisApp.kt              objetos compartidos (repositorios)
     calculo/Tarifa.kt        datos de la tarifa + cálculo del total
     calculo/LimitesTarifa.kt rangos válidos de cada campo
+    calculo/Punto.kt         lectura de ubicación + distancia entre dos puntos
     calculo/Taximetro.kt     filtro GPS, cuadras y espera (puro, testeable)
     gps/TaximetroService.kt  servicio en primer plano + notificación
     gps/FuenteUbicacion.kt   GPS real / simulado
@@ -168,7 +171,10 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Caso | Resultado esperado |
 | --- | --- |
 | 350 m en línea recta | 3 cuadras |
-| 10 min parado con GPS temblando ±15 m | 0 cuadras |
+| 10 min parado con GPS temblando ±15 m (con y sin velocidad del GPS) | 0 cuadras |
+| Andando a 4 km/h y después acelerando | No se pierden los metros lentos |
+| Primera lectura corrida 400 m | Se reubica sin sumar |
+| Parado 15 s, se corta la señal y vuelve | La cuenta de parado empieza de nuevo |
 | Parado N s en modo automático | La espera arranca a los N s y se corta al moverse |
 | Espera de 8:20 con 5 gratis y bloque de 1 min | 4 bloques |
 | Espera en bloques de 5 min | Un bloque empezado se cobra entero |
@@ -211,7 +217,7 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el final.
 
 1. ✅ Proyecto base, keystore propio, pestañas, permisos y Configuración con el cálculo de la tarifa, con sus tests (26 tests). En la barra de abajo la pestaña se llama **Ajustes** para que entre el nombre.
-2. Clase `Taximetro` con el filtro GPS, la espera, la velocidad calculada y el manejo sin señal, con sus tests.
+2. ✅ Clase `Taximetro` con el filtro GPS, la espera, la velocidad calculada y el manejo sin señal, con sus tests (21 tests; se verificó que romper cualquiera de las reglas del filtro hace fallar al menos uno). También guarda y recupera el viaje en curso (`Instantanea`) y permite terminar y reanudar.
 3. Pantalla Taxímetro, servicio en primer plano, botón de 1,5 s, **Reanudar** y **Continuar viaje**. Primera instalación en tu Samsung.
 4. Simulador interno, órdenes por adb, registro GPS y `simular_viaje.py`.
 5. Historial, con la tarifa de cada viaje y exportar CSV.
