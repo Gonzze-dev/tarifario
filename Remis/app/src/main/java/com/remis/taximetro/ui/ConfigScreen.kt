@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,6 +77,8 @@ private class Borrador(t: Tarifa) {
 @Composable
 private fun FormularioTarifa(guardada: Tarifa, onGuardar: (Tarifa) -> Unit, modifier: Modifier = Modifier) {
     var b by remember(guardada) { mutableStateOf(Borrador(guardada)) }
+    // Al guardar o descartar se suelta el campo activo: cierra el teclado y evita que la pantalla salte hacia él.
+    val foco = LocalFocusManager.current
 
     val errBandera = LimitesTarifa.error(b.bandera, LimitesTarifa.PESOS)
     val errPrecioCuadra = LimitesTarifa.error(b.precioCuadra, LimitesTarifa.PESOS)
@@ -157,7 +160,10 @@ private fun FormularioTarifa(guardada: Tarifa, onGuardar: (Tarifa) -> Unit, modi
         TarjetaEjemplo(nueva)
 
         Button(
-            onClick = { nueva?.let(onGuardar) },
+            onClick = {
+                foco.clearFocus()
+                nueva?.let(onGuardar)
+            },
             enabled = nueva != null && hayCambios,
             modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
         ) {
@@ -171,7 +177,10 @@ private fun FormularioTarifa(guardada: Tarifa, onGuardar: (Tarifa) -> Unit, modi
         }
         if (hayCambios) {
             OutlinedButton(
-                onClick = { b = Borrador(guardada) },
+                onClick = {
+                    foco.clearFocus()
+                    b = Borrador(guardada)
+                },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 Text("Descartar cambios")

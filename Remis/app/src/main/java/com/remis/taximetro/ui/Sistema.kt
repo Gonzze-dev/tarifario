@@ -2,6 +2,7 @@ package com.remis.taximetro.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -72,8 +73,10 @@ object Sistema {
     private fun concedido(context: Context, permiso: String) =
         ContextCompat.checkSelfPermission(context, permiso) == PackageManager.PERMISSION_GRANTED
 
+    /** Desde una pantalla, el ajuste se abre encima de la app; solo fuera de una pantalla hace falta una tarea nueva. */
     private fun abrir(context: Context, intent: Intent): Boolean = try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
         true
     } catch (_: ActivityNotFoundException) {
         false
