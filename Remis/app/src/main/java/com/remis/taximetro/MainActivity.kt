@@ -17,7 +17,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             RemisTheme {
-                AppRemis(tarifaRepo = app.tarifaRepo, historialRepo = app.historialRepo, control = app.controlViaje)
+                AppRemis(
+                    tarifaRepo = app.tarifaRepo,
+                    historialRepo = app.historialRepo,
+                    control = app.controlViaje,
+                    presupuesto = app.controlPresupuesto,
+                )
             }
         }
         // Órdenes por adb de la versión de prueba (en la versión normal no hace nada).

@@ -28,6 +28,7 @@ import com.remis.taximetro.R
 import com.remis.taximetro.datos.HistorialRepo
 import com.remis.taximetro.datos.TarifaRepo
 import com.remis.taximetro.gps.ControlViaje
+import com.remis.taximetro.red.ControlPresupuesto
 
 enum class Pestana(val titulo: String, @DrawableRes val icono: Int) {
     TAXIMETRO("Taxímetro", R.drawable.ic_tab_taximetro),
@@ -37,7 +38,12 @@ enum class Pestana(val titulo: String, @DrawableRes val icono: Int) {
 }
 
 @Composable
-fun AppRemis(tarifaRepo: TarifaRepo, historialRepo: HistorialRepo, control: ControlViaje) {
+fun AppRemis(
+    tarifaRepo: TarifaRepo,
+    historialRepo: HistorialRepo,
+    control: ControlViaje,
+    presupuesto: ControlPresupuesto,
+) {
     val context = LocalContext.current
     var pestana by rememberSaveable { mutableStateOf(Pestana.TAXIMETRO) }
     val tarifa by tarifaRepo.tarifa.collectAsStateWithLifecycle(initialValue = null)
@@ -90,11 +96,7 @@ fun AppRemis(tarifaRepo: TarifaRepo, historialRepo: HistorialRepo, control: Cont
                 onPedirPermisos = { pedirPermisos.launch(Sistema.permisosNecesarios()) },
                 modifier = modifier,
             )
-            Pestana.PRESUPUESTO -> PantallaPendiente(
-                titulo = "Presupuesto",
-                texto = "Acá vas a poder calcular un viaje con origen y destino en el mapa. Se hace en el paso 6.",
-                modifier = modifier,
-            )
+            Pestana.PRESUPUESTO -> PresupuestoScreen(control = presupuesto, tarifa = tarifa, modifier = modifier)
             Pestana.HISTORIAL -> HistorialScreen(repo = historialRepo, modifier = modifier)
             Pestana.AJUSTES -> ConfigScreen(repo = tarifaRepo, modifier = modifier)
         }

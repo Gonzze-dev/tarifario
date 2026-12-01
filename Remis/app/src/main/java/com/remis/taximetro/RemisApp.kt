@@ -5,6 +5,8 @@ import com.remis.taximetro.datos.HistorialRepo
 import com.remis.taximetro.datos.TarifaRepo
 import com.remis.taximetro.datos.ViajeRepo
 import com.remis.taximetro.gps.ControlViaje
+import com.remis.taximetro.red.ControlPresupuesto
+import com.remis.taximetro.red.Geo
 
 /** Objetos compartidos por toda la app: las pantallas y el servicio del taxímetro. */
 class RemisApp : Application() {
@@ -12,4 +14,14 @@ class RemisApp : Application() {
     val viajeRepo: ViajeRepo by lazy { ViajeRepo(this) }
     val historialRepo: HistorialRepo by lazy { HistorialRepo(this) }
     val controlViaje: ControlViaje by lazy { ControlViaje(this, tarifaRepo, viajeRepo, historialRepo) }
+
+    /** Los servidores de OpenStreetMap piden que cada app se identifique. */
+    val controlPresupuesto: ControlPresupuesto by lazy {
+        ControlPresupuesto(Geo(userAgent = "RemisTaximetro/${BuildConfigLite.version(this)} (app familiar; Android)"))
+    }
+}
+
+private object BuildConfigLite {
+    fun version(app: Application): String =
+        runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "0"
 }

@@ -134,7 +134,8 @@ Remis/
     datos/TarifaRepo.kt      guardar configuración
     calculo/Historial.kt     viaje guardado, totales del día y del mes, exportar a CSV (puro, testeable)
     datos/HistorialRepo.kt   SQLite: viajes guardados (con la tarifa usada)
-    red/Geo.kt               Nominatim y OSRM
+    red/Geo.kt               Nominatim y OSRM (análisis de respuestas testeable, límite 1/s, caché)
+    red/ControlPresupuesto.kt estado de la pestaña Presupuesto (sobrevive al cambio de pestaña)
     ui/AppRemis.kt           pestañas y pedido de permisos
     ui/Sistema.kt            permisos, batería y ajustes del teléfono
     ui/Componentes.kt        tarjetas, campos y opciones reutilizables
@@ -196,6 +197,8 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Cambio de tarifa después de un viaje | El total guardado no cambia |
 | Totales con viajes de ayer a las 23:59, del mes pasado y del año pasado | Hoy y el mes cuentan solo los suyos (hora argentina) |
 | Exportar dos viajes a CSV | Separador ";", acentos, del más viejo al más nuevo |
+| Respuestas de Nominatim y OSRM (búsqueda, dirección de un punto, ruta, sin ruta) | Nombres cortos ("San Martín 650"), descarta lo que queda fuera de Gualeguaychú, ruta en metros |
+| Varias búsquedas seguidas | Como mucho una consulta por segundo; las repetidas salen de la caché |
 | Botón Terminar soltado a 1,2 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 1200 ms) |
 | Viaje en curso guardado en el teléfono y leído de nuevo | Igual, sin restos del anterior |
 
@@ -242,7 +245,11 @@ Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el 
    - Un viaje que quedó cortado ahora tiene tres opciones: **Continuar viaje**, **Terminar y guardar** (se cierra donde se guardó por última vez y va al historial) o **Descartar**.
    - Lista agrupada por día ("Hoy", "Ayer", "Sábado 28/11"), totales de hoy y del mes, tocar un viaje muestra la cuenta completa y la tarifa con que se cobró.
    - CSV con ";" y acentos para que lo abra bien Excel en español; en la versión de prueba marca los viajes simulados.
-6. Presupuesto con mapa, búsqueda y ruta.
+6. ✅ Presupuesto con mapa, búsqueda y ruta. Probado en tu Samsung con direcciones genéricas: buscar "Urquiza 1000", tocar el mapa (encontró "Rosario del Tala 485"), ruta por calles respetando las manos (ida 1.982 m / 19 cuadras / $2.900; con **Invertir A ⇄ B** la vuelta da 1.797 m / 17 cuadras / $2.700). Detalles:
+   - El precio queda en una **franja fija abajo** (no hace falta bajar más allá del mapa); tocándola baja al detalle y al campo de minutos de espera.
+   - Tocar el mapa marca A o B (después de poner A, pasa solo a B) y busca la dirección más cercana.
+   - Nominatim: una consulta por segundo como máximo, caché, User-Agent `RemisTaximetro/<versión> (app familiar; Android)`, búsqueda limitada a la zona de Gualeguaychú. OSRM: servidor público. Mosaicos del mapa en la caché de la app.
+   - Sin internet: avisa que el presupuesto necesita conexión y que el taxímetro funciona igual.
 7. Prueba real en el auto con tu Samsung, ajuste del filtro, vuelta corta con el Motorola y después instalación en los celulares de tus viejos.
 
 ### Instalación en los celulares de tus viejos
