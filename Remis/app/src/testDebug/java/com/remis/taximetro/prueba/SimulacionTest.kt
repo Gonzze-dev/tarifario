@@ -1,6 +1,7 @@
 package com.remis.taximetro.prueba
 
 import com.remis.taximetro.calculo.ModoEspera
+import com.remis.taximetro.calculo.TARIFA_DE_PRUEBA
 import com.remis.taximetro.calculo.Tarifa
 import com.remis.taximetro.calculo.Taximetro
 import org.junit.Assert.assertEquals
@@ -25,7 +26,7 @@ class SimulacionTest {
     private data class Resultado(val taxi: Taximetro, val sim: Simulacion, val fin: Long, val lecturas: Int, val sinSenal: Int)
 
     /** Corre la simulación entera contra un taxímetro, como lo hace la app (con un tic por segundo). */
-    private fun correr(config: ConfigSimulacion, tarifa: Tarifa = Tarifa()): Resultado {
+    private fun correr(config: ConfigSimulacion, tarifa: Tarifa = TARIFA_DE_PRUEBA): Resultado {
         val sim = Simulacion(config)
         val taxi = Taximetro(tarifa, t0)
         var t = t0
@@ -67,7 +68,7 @@ class SimulacionTest {
             paradas = listOf(Pausa(400.0, 60)),
             ruidoM = 4.0,
         )
-        val r = correr(config, Tarifa(modoEspera = ModoEspera.AUTOMATICA, segundosParado = 30))
+        val r = correr(config, TARIFA_DE_PRUEBA.copy(modoEspera = ModoEspera.AUTOMATICA, segundosParado = 30))
         val e = r.taxi.estado(r.fin)
         assertEquals(30L, e.segundosEspera)
         assertEquals(800.0, e.metros, 15.0)

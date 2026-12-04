@@ -11,7 +11,7 @@ class HistorialTest {
 
     private val zona = TimeZone.getTimeZone("America/Argentina/Buenos_Aires")
     private val cal = CalendarioHistorial(zona)
-    private val tarifa = Tarifa()
+    private val tarifa = TARIFA_DE_PRUEBA
 
     /** Hora local de Argentina. */
     private fun ms(anio: Int, mes: Int, dia: Int, hora: Int, minuto: Int = 0): Long =

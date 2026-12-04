@@ -8,8 +8,8 @@ import org.junit.Test
 
 class TaximetroTest {
 
-    private val manual = Tarifa(modoEspera = ModoEspera.MANUAL)
-    private val automatica = Tarifa(modoEspera = ModoEspera.AUTOMATICA, segundosParado = 30)
+    private val manual = TARIFA_DE_PRUEBA.copy(modoEspera = ModoEspera.MANUAL)
+    private val automatica = TARIFA_DE_PRUEBA.copy(modoEspera = ModoEspera.AUTOMATICA, segundosParado = 30)
 
     private fun viaje(r: Recorrido, tarifa: Tarifa = manual) = Taximetro(tarifa, T0).also { it.alimentar(r) }
 

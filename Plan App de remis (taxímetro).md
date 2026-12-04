@@ -58,7 +58,8 @@ Aspecto: tema claro u oscuro, igual que el celular salvo que se elija otro en Co
 
 ### 4. Configuración
 
-- Bajada de bandera y precio por cuadra, en pesos. Metros por cuadra: 100 por defecto.
+- Bajada de bandera y precio por cuadra, en pesos.
+- Valores con los que arranca la app (desde la 1.1): bandera $800, cuadras de 75 m a $200, 6 min de espera gratis y después bloques de 1 min a $180. Una tarifa guardada en Configuración no se toca.
 - Minutos de espera gratis, tamaño del bloque de espera en minutos y precio por bloque.
 - Modo de espera: manual o automático; segundos parado para que arranque la automática.
 - Redondeo del total: exacto, o a 10, 50 o 100 pesos.
@@ -285,6 +286,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 - Pantalla del viaje (3/12): sin el cartel "ESPERA CONTANDO" (ahora se pone verde la tarjeta), sin la línea de precisión del GPS ni la ayuda de TERMINAR, ESPERA y TERMINAR en fila, y **Salir sin guardar**.
 - Configuración (3/12): se sacó el ejemplo "10 cuadras + 8 min de espera".
 - Tema oscuro (3/12), elegible en Configuración (por defecto, igual que el celular). INICIAR se mantiene apretado 0,3 s y se llena de verde; TERMINAR pasó de rojo a negro (gris en el oscuro).
+- Versión 1.0 publicada en GitHub Releases (3/12). 1.1: valores por defecto de la tarifa nuevos. Los tests usan una tarifa fija (`TARIFA_DE_PRUEBA`) para no depender de esos valores.
 
 ### Instalación en los celulares de tus viejos
 

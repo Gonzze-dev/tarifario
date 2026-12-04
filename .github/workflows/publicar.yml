@@ -25,7 +25,7 @@ jobs:
       # no lo pueden instalar encima de la versión que tienen: mejor que falle acá.
       HUELLA_FIRMA: 5efce3ca2b8afa7046144ea97dbb45d6615742c392c20c5323630f623a2b7e00
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: La etiqueta coincide con versionName
         run: |
@@ -36,12 +36,12 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Datos de firma
         env:
