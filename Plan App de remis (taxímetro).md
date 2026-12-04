@@ -214,7 +214,7 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 ### 2. Simulación en tu Samsung (versión de prueba)
 
 - Desde la PC, por depuración inalámbrica (o cable): se instala la app, se leen los logs, se sacan capturas de pantalla y se bajan archivos.
-- Botón **Simular viaje**: recorre la ruta por defecto dentro de la app, sin moverse de casa.
+- Sin botón en la app (se sacó el 3/12): la simulación se arranca desde la PC con `tools/simular_viaje.py`; sin `--ruta` recorre la ruta por defecto, sin moverse de casa.
 - `tools/simular_viaje.py`: le manda un recorrido al celular dentro de la orden (`adb shell am start ... --es ruta64 <JSON en base64>`) y lo arranca, sin tocar el celular. No se copia un archivo con `adb push`: la app no puede leer archivos que adb deja en su carpeta.
   - Parámetros: archivo de ruta, velocidad (km/h), paradas y cortes de señal (`METROS:SEGUNDOS`), ruido y precisión del GPS, y `--terminar` para que el viaje termine solo al llegar.
   - También: `--terminar-ahora` y `--bajar-registros CARPETA` (trae los CSV del registro GPS).
@@ -300,7 +300,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 
 Estado al 3/12/2026: pasos 1 a 6 hechos y probados en tu Samsung, más los arreglos del repaso. Las pruebas en la calle (1 a 3) quedaron de lado por ahora. Presupuesto está oculto y el pase a Google Maps, descartado.
 
-1. **Vuelta real en el auto con tu Samsung** (la hacés vos, con "Remis (prueba)" y **INICIAR**, no "Simular viaje"):
+1. **Vuelta real en el auto con tu Samsung** (la hacés vos, con "Remis (prueba)" y **INICIAR**):
    - Recorrido conocido; anotar dónde empezó y terminó y las cuadras contadas a mano.
    - Una parte con la **pantalla apagada** (también queda pendiente desde el paso 3) y una **parada larga** para la espera.
    - Si se puede, pasar por un lugar con mala señal (árboles, garaje).

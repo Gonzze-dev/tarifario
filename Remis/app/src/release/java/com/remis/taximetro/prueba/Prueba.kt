@@ -3,7 +3,6 @@ package com.remis.taximetro.prueba
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import androidx.compose.runtime.Composable
 import com.remis.taximetro.calculo.Lectura
 import com.remis.taximetro.calculo.Punto
 import com.remis.taximetro.gps.ControlViaje
@@ -18,8 +17,4 @@ object Prueba {
     fun lectura(p: Punto, l: Lectura, metrosTotal: Double) = Unit
     fun viajeTerminado() = Unit
     fun procesarIntent(activity: Activity, intent: Intent?, control: ControlViaje) = Unit
-
-    @Composable
-    @Suppress("UNUSED_PARAMETER")
-    fun BotonesInicio(control: ControlViaje, habilitado: Boolean) = Unit
 }

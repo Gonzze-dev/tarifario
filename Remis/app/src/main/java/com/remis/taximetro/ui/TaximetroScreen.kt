@@ -56,7 +56,6 @@ fun TaximetroScreen(
     val t = ui.tarifa
     when {
         estado == null || t == null -> PantallaInicio(
-            control = control,
             ui = ui,
             permisos = permisos,
             onIniciar = control::iniciar,
@@ -89,7 +88,6 @@ fun TaximetroScreen(
 
 @Composable
 private fun PantallaInicio(
-    control: ControlViaje,
     ui: UiViaje,
     permisos: EstadoPermisos,
     onIniciar: () -> Unit,
@@ -124,7 +122,6 @@ private fun PantallaInicio(
             ui.pendiente != null -> Aviso("Primero elegí qué hacer con el viaje sin terminar.")
             !permisos.ubicacionPrecisa -> Aviso("Para iniciar hace falta el permiso de ubicación precisa.")
         }
-        Prueba.BotonesInicio(control, habilitado = puedeIniciar)
     }
 }
 

@@ -6,14 +6,6 @@ import android.content.Intent
 import android.util.Base64
 import android.util.Log
 import android.widget.Toast
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.remis.taximetro.RemisApp
 import com.remis.taximetro.calculo.Lectura
 import com.remis.taximetro.calculo.Punto
@@ -29,6 +21,7 @@ import java.io.File
  *   am start -n com.remis.taximetro.debug/com.remis.taximetro.MainActivity -a com.remis.taximetro.SIMULAR [--es ruta64 <JSON en base64>]
  *   am start -n com.remis.taximetro.debug/com.remis.taximetro.MainActivity -a com.remis.taximetro.TERMINAR
  * La ruta viaja dentro de la orden: un archivo copiado por adb a la carpeta de la app no se puede leer desde la app.
+ * No hay botón en pantalla: la simulación solo se arranca desde la PC.
  */
 object Prueba {
     const val ACCION_SIMULAR = "com.remis.taximetro.SIMULAR"
@@ -96,20 +89,6 @@ object Prueba {
         pendiente = config
         Log.i(TAG, "Simulando '${config.nombre}' a ${config.kmh} km/h")
         control.iniciar()
-    }
-
-    // --- Botón en la pantalla de inicio ---
-
-    @Composable
-    fun BotonesInicio(control: ControlViaje, habilitado: Boolean) {
-        val context = LocalContext.current
-        OutlinedButton(
-            onClick = { simular(context, leerRutaPorDefecto(context), control) },
-            enabled = habilitado,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) {
-            Text("Simular viaje (versión de prueba)")
-        }
     }
 
     // --- Auxiliares ---
