@@ -8,7 +8,7 @@ Una APK de Android para que dos remiseros de Gualeguaychú calculen lo que cobra
 
 Decisiones tomadas:
 
-- Dos modos: **taxímetro** por GPS (botón Iniciar, sin direcciones) y **presupuesto** con origen y destino.
+- Dos modos: **taxímetro** por GPS (botón Iniciar, sin direcciones) y **presupuesto** con origen y destino. El presupuesto está oculto por ahora (3/12).
 - Una cuadra se cobra recién cuando se completa (a los 100 m, 200 m…).
 - Espera configurable: manual con botón o automática al quedar parado, con minutos gratis y cobro por bloques de tamaño configurable.
 - Una sola tarifa, igual a toda hora y todos los días (sin nocturna ni recargos); solo cambia si se edita en Configuración. Redondeo opcional.
@@ -20,7 +20,7 @@ Decisiones tomadas:
 
 ## Pantallas y funciones
 
-Cuatro pestañas abajo; la app abre en Taxímetro. Botones y números grandes en todas.
+Tres pestañas abajo (Taxímetro, Historial y Ajustes); la app abre en Taxímetro. Botones y números grandes en todas. La cuarta, Presupuesto, está oculta.
 
 ### 1. Taxímetro (principal)
 
@@ -35,6 +35,8 @@ Cuatro pestañas abajo; la app abre en Taxímetro. Botones y números grandes en
 - Al terminar: resumen (bandera, cuadras, espera, total), se guarda en el historial y aparece **Nuevo viaje**. Durante 30 s también aparece **Reanudar**, por si se terminó sin querer.
 
 ### 2. Presupuesto
+
+**Oculta por ahora (3/12).** Anda a medias: en Gualeguaychú casi ninguna dirección tiene el número cargado en OpenStreetMap, y el pase a Google Maps quedó descartado. El código sigue en la app; para volver a mostrarla, `visible = true` en `Pestana.PRESUPUESTO` (`ui/AppRemis.kt`).
 
 - Inicio y fin escribiendo la dirección (ej. "Molinari 1865") o tocando el mapa. Búsqueda limitada a Gualeguaychú.
 - Si hay varios resultados, se elige de una lista. Al tocar el mapa se muestra la dirección más cercana.
@@ -296,7 +298,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 
 ## Pendientes (paso 7 y después)
 
-Estado al 3/12/2026: pasos 1 a 6 hechos y probados en tu Samsung, más los arreglos del repaso. Las pruebas en la calle (1 a 3) quedaron de lado por ahora.
+Estado al 3/12/2026: pasos 1 a 6 hechos y probados en tu Samsung, más los arreglos del repaso. Las pruebas en la calle (1 a 3) quedaron de lado por ahora. Presupuesto está oculto y el pase a Google Maps, descartado.
 
 1. **Vuelta real en el auto con tu Samsung** (la hacés vos, con "Remis (prueba)" y **INICIAR**, no "Simular viaje"):
    - Recorrido conocido; anotar dónde empezó y terminó y las cuadras contadas a mano.
@@ -308,14 +310,10 @@ Estado al 3/12/2026: pasos 1 a 6 hechos y probados en tu Samsung, más los arreg
 4. **Copia de la firma fuera de la PC**: `C:\Users\Gonzalo\keystores\remis.jks` y `Remis/keystore.properties` (Drive o pendrive). Sin eso no se puede actualizar la app de tus viejos sin desinstalarla.
 5. **Instalar en los celulares de tus viejos**: APK release firmada (`./gradlew assembleRelease`), permisos de ubicación precisa y notificaciones, batería sin restricciones (Samsung: "Apps que nunca se suspenden"; Motorola: "Sin restricciones"), copia de seguridad de Google activa, y **cargar la tarifa real** (hoy trae los valores de prueba: bandera $1.000, cuadra $100). Conviene guardar en "Mis lugares" de cada celular la casa y las direcciones frecuentes.
 
-6. **Pasar el Presupuesto a Google Maps** (decidido que conviene; se deja para más adelante). Con OpenStreetMap no aparecen las direcciones con número en Gualeguaychú (ver paso 6); Google calcula dónde cae el número dentro de la cuadra.
-   - **Costo esperado: $0.** Gratis por mes (precios oficiales a nov. 2026): mapa en la app (Maps SDK para Android) ilimitado; sugerencias (Autocomplete) ilimitadas si terminan eligiendo un lugar; ubicar el lugar (Place Details Essentials) 10.000; ruta (Compute Routes Essentials) 10.000. Cuenta hecha con 25 clientes por día en cada remis y un presupuesto por cliente: ~3.000 ubicaciones y ~1.500 rutas al mes.
-   - **Lo hacés vos**: cuenta en console.cloud.google.com, proyecto "Remis" y facturación activada (pide tarjeta aunque no se gaste).
-   - **Después yo**: activar Maps SDK for Android, Places API (New) y Routes API; crear la clave **restringida a la app** (paquetes `com.remis.taximetro` y `com.remis.taximetro.debug` + huellas SHA-1 de la firma de prueba y de `remis.jks`); **límite diario ~300 consultas por servicio** (10.000 / 31) para que nunca se cobre, y alerta de presupuesto. La clave va en `local.properties`, fuera de Git.
-   - **Cambios en la app**: el Presupuesto pasa entero a Google (las condiciones de Google no permiten mostrar sus resultados sobre otro mapa): mapa de Google, sugerencias con sesión de Autocomplete, Place Details para ubicar y Routes para la ruta. Se mantiene "Mis lugares". El taxímetro no cambia: sigue sin internet y sin Google.
+6. ~~Pasar el Presupuesto a Google Maps~~: **descartado (3/12)**, no se va a crear la cuenta de Google Cloud. Presupuesto queda oculto (ver la sección 2 de Pantallas).
 
 Menores, cuando haya ganas:
-- Decidir si se agrega un email de contacto al User-Agent de Nominatim (lo recomiendan; no se puso el tuyo sin preguntarte).
+- Si vuelve Presupuesto: decidir si se agrega un email de contacto al User-Agent de Nominatim (lo recomiendan; no se puso el tuyo sin preguntarte).
 - Ruta Molinari 1865 → Romero 914 como archivo en `tools/rutas/`, si la querés para el simulador.
 - Actualizar versiones que marca lint (AGP 9.5.3, Gradle 9.9.3, Compose BOM 2026.11.01).
 - Versión de prueba: si se reanuda un viaje simulado, sigue con el GPS real y en el historial deja de figurar como "simulado" (solo cosmético).

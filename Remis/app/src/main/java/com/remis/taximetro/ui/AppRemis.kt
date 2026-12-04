@@ -38,9 +38,10 @@ import com.remis.taximetro.gps.ControlViaje
 import com.remis.taximetro.red.ControlPresupuesto
 import kotlinx.coroutines.launch
 
-enum class Pestana(val titulo: String, @DrawableRes val icono: Int) {
+enum class Pestana(val titulo: String, @DrawableRes val icono: Int, val visible: Boolean = true) {
     TAXIMETRO("Taxímetro", R.drawable.ic_tab_taximetro),
-    PRESUPUESTO("Presupuesto", R.drawable.ic_tab_presupuesto),
+    /** Oculta: con OpenStreetMap casi no hay direcciones con número en Gualeguaychú. Queda para más adelante. */
+    PRESUPUESTO("Presupuesto", R.drawable.ic_tab_presupuesto, visible = false),
     HISTORIAL("Historial", R.drawable.ic_tab_historial),
     AJUSTES("Ajustes", R.drawable.ic_tab_ajustes),
 }
@@ -98,7 +99,7 @@ fun AppRemis(
     Scaffold(
         bottomBar = {
             NavigationBar {
-                Pestana.entries.forEach { p ->
+                Pestana.entries.filter { it.visible }.forEach { p ->
                     NavigationBarItem(
                         selected = p == pestana,
                         onClick = { irA(p) },
