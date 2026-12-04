@@ -173,6 +173,21 @@ class ControlViaje(
         publicar()
     }
 
+    /** Cierra el viaje en curso sin pasarlo al historial (por ejemplo, se inició sin querer). */
+    fun salirSinGuardar() {
+        val t = taxi ?: return
+        if (t.fase != Fase.EN_CURSO) return
+        Log.i("Remis", "Viaje cerrado sin guardar")
+        taxi = null
+        guardadoEnHistorial = null
+        reanudarHastaMs = null
+        finReanudar?.cancel()
+        detenerServicio()
+        Prueba.viajeTerminado()
+        scope.launch { viajeRepo.borrar() }
+        publicar()
+    }
+
     fun reanudar() {
         val t = taxi ?: return
         val hasta = reanudarHastaMs ?: return

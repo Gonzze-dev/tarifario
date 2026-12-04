@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -25,17 +27,19 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,6 +81,7 @@ fun TaximetroScreen(
             tarifa = t,
             onEspera = control::alternarEspera,
             onTerminar = control::terminar,
+            onSalirSinGuardar = control::salirSinGuardar,
             modifier = modifier,
         )
         else -> PantallaTerminado(
@@ -196,8 +201,10 @@ private fun PantallaEnCurso(
     tarifa: Tarifa,
     onEspera: () -> Unit,
     onTerminar: () -> Unit,
+    onSalirSinGuardar: () -> Unit,
     modifier: Modifier,
 ) {
+    var confirmarSalida by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(modifier) {
         Column(
             Modifier
@@ -207,6 +214,16 @@ private fun PantallaEnCurso(
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("En viaje", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                    TextButton(
+                        onClick = { confirmarSalida = true },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    ) {
+                        Text("Salir sin guardar")
+                    }
+                }
+
                 AvisoGps(ui, estado)
 
                 // Total
@@ -227,91 +244,96 @@ private fun PantallaEnCurso(
                 }
 
                 // Las tres tarjetas con la misma altura, aunque Cuadras tenga una línea más.
+                // Mientras la espera cuenta, su tarjeta se pone verde.
                 Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Dato("Cuadras", "${estado.desglose.cuadras}", "${miles(estado.metros.roundToInt().toLong())} m", Modifier.weight(1f))
-                    Dato("Espera", minutosSegundos(estado.segundosEspera), null, Modifier.weight(1f))
+                    Dato("Espera", minutosSegundos(estado.segundosEspera), null, Modifier.weight(1f), resaltado = estado.esperando)
                     Dato("Tiempo", duracion(estado.segundosTotales), null, Modifier.weight(1f))
-                }
-
-                if (estado.esperando) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            "ESPERA CONTANDO",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(14.dp),
-                        )
-                    }
                 }
             }
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(top = 16.dp),
+            // ESPERA / SEGUIR y TERMINAR uno al lado del otro (con espera automática, TERMINAR solo).
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             ) {
                 if (tarifa.modoEspera == ModoEspera.MANUAL) {
                     Button(
                         onClick = onEspera,
                         shape = RoundedCornerShape(28.dp),
                         colors = if (estado.esperando) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
-                        modifier = Modifier.fillMaxWidth().height(80.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        modifier = Modifier.weight(1f).height(80.dp),
                     ) {
                         Text(
                             if (estado.esperando) "SEGUIR" else "ESPERA",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
                         )
                     }
                 }
-                BotonMantener("TERMINAR", onCompletar = onTerminar, modifier = Modifier.fillMaxWidth().height(80.dp))
-                Text(
-                    "Mantené apretado TERMINAR para cerrar el viaje",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                BotonMantener("TERMINAR", onCompletar = onTerminar, modifier = Modifier.weight(1f).height(80.dp))
             }
         }
     }
+
+    if (confirmarSalida) {
+        AlertDialog(
+            onDismissRequest = { confirmarSalida = false },
+            title = { Text("¿Salir sin guardar?") },
+            text = { Text("El viaje se cierra y no queda en el historial.", style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmarSalida = false
+                        onSalirSinGuardar()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text("Salir sin guardar")
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmarSalida = false }) { Text("Volver") } },
+        )
+    }
 }
 
+/** Solo aparece si hay un problema con el GPS. */
 @Composable
 private fun AvisoGps(ui: UiViaje, estado: EstadoViaje) {
-    val (texto, malo) = when {
-        ui.errorGps -> "No se pudo usar el GPS. Revisá el permiso de ubicación." to true
-        ui.gpsApagado -> "La ubicación del teléfono está apagada. Prendela para medir." to true
-        estado.sinSenal -> "Sin señal GPS. El viaje sigue; se suma al volver la señal." to true
-        estado.velocidadKmh == null -> "Buscando GPS…" to false
-        else -> {
-            val precision = estado.precisionM?.let { "±${it.roundToInt()} m" } ?: "sin dato"
-            "GPS $precision · ${estado.velocidadKmh.roundToInt()} km/h" to false
-        }
+    val texto = when {
+        ui.errorGps -> "No se pudo usar el GPS. Revisá el permiso de ubicación."
+        ui.gpsApagado -> "La ubicación del teléfono está apagada. Prendela para medir."
+        estado.sinSenal -> "Sin señal GPS. El viaje sigue; se suma al volver la señal."
+        else -> return
     }
     val simulacion = Prueba.simulando?.let { "SIMULACIÓN «$it» · " } ?: ""
     Surface(
-        color = if (malo) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (malo) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
             simulacion + texto,
-            style = if (malo) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
         )
     }
 }
 
 @Composable
-private fun Dato(titulo: String, valor: String, detalle: String?, modifier: Modifier = Modifier) {
-    Card(modifier.fillMaxHeight()) {
+private fun Dato(titulo: String, valor: String, detalle: String?, modifier: Modifier = Modifier, resaltado: Boolean = false) {
+    val colores = if (resaltado) {
+        CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+    } else {
+        CardDefaults.cardColors()
+    }
+    Card(modifier.fillMaxHeight(), colors = colores) {
         Column(
             Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

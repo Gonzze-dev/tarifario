@@ -27,9 +27,10 @@ Aspecto: siempre claro, aunque el celular esté en modo oscuro. Fondo blanco, ta
 ### 1. Taxímetro (principal)
 
 - Botón **INICIAR**: un círculo grande en el medio de la pantalla, blanco con borde verde. Desde ahí el GPS mide el recorrido y suma cuadras completas.
-- En pantalla: total en grande, cuadras, tiempo de espera, tiempo total y precisión del GPS.
-- Aviso visible cuando la espera está contando, y aviso **Sin señal GPS** cuando se pierde la señal.
-- Espera manual: botón **ESPERA / SEGUIR**. Espera automática: arranca sola a los N segundos parado y se corta al moverse.
+- En pantalla: total en grande, cuadras, tiempo de espera y tiempo total. La tarjeta de la espera se pone verde mientras cuenta.
+- Del GPS solo se avisa si hay un problema: **Sin señal GPS**, ubicación apagada o sin permiso.
+- Espera manual: botón **ESPERA / SEGUIR**, al lado de TERMINAR. Espera automática: arranca sola a los N segundos parado y se corta al moverse (ahí TERMINAR ocupa todo el ancho).
+- **Salir sin guardar** (arriba a la derecha): cierra el viaje sin pasarlo al historial, por si se inició sin querer. Pide confirmación.
 - **TERMINAR**: mantener apretado 0,7 s. El botón se llena mientras se aprieta y vibra al completar; soltar antes no hace nada. Cuenta el tiempo con el reloj, no con una animación, así funciona igual con las animaciones del teléfono apagadas.
 - Sigue midiendo con la pantalla apagada (servicio con notificación fija que muestra el total). Con la app abierta, la pantalla no se apaga.
 - El viaje en curso se guarda cada pocos segundos. Si el sistema cierra la app, el servicio vuelve a arrancar solo y el viaje sigue sin tocar nada (lo andado mientras tanto se suma en línea recta). Si el celular se reinicia o el sistema no lo vuelve a arrancar, al abrir la app aparece **Continuar viaje** con lo medido hasta ese momento.
@@ -209,6 +210,7 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Varias búsquedas seguidas | Consultas espaciadas; las repetidas salen de la caché |
 | "Molinari 1865" sin el número en el mapa | Propone la calle Molinari (y Juan B. Molinari) para tocar la cuadra; descarta direcciones de otras calles |
 | Mis lugares guardados y leídos | Iguales; datos rotos no rompen la app |
+| Salir sin guardar, confirmado | Vuelve a INICIAR, se apaga el servicio, el viaje no va al historial y no aparece como "sin terminar" al volver a abrir la app |
 | Botón Terminar soltado a 0,4 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 400 ms), también con las animaciones del teléfono apagadas (`settings put global animator_duration_scale 0`) |
 | El sistema cierra la app en pleno viaje | El servicio vuelve solo y el viaje sigue (se prueba en el celular matando el proceso con `run-as … kill -9`) |
 | Viaje en curso guardado en el teléfono y leído de nuevo | Igual, sin restos del anterior |
@@ -276,6 +278,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 - **Copia de seguridad** sin el viaje en curso.
 - Después, a pedido tuyo: TERMINAR pasó de 1,5 s a **0,7 s** (probado: 400 ms no cierra, 1 s sí, con animaciones normales y apagadas) y se sacó el resumen de la tarifa de la pantalla de inicio del taxímetro.
 - Interfaz nueva (3/12): toda blanca, con acento verde, INICIAR redondo en el medio y TERMINAR rojo. Se sacó el modo oscuro.
+- Pantalla del viaje (3/12): sin el cartel "ESPERA CONTANDO" (ahora se pone verde la tarjeta), sin la línea de precisión del GPS ni la ayuda de TERMINAR, ESPERA y TERMINAR en fila, y **Salir sin guardar**.
 
 ### Instalación en los celulares de tus viejos
 
