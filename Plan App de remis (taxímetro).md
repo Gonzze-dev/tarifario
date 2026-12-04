@@ -58,6 +58,8 @@ Cuatro pestañas abajo; la app abre en Taxímetro. Botones y números grandes en
 - Modo de espera: manual o automático; segundos parado para que arranque la automática.
 - Redondeo del total: exacto, o a 10, 50 o 100 pesos.
 - Ejemplo en vivo ("10 cuadras + 8 min de espera = …") para comprobar la tarifa antes de guardar.
+- Si se cambia de pestaña (o se toca Atrás) con la tarifa cambiada y sin guardar, pregunta: **Guardar / Volver / No guardar** (con campos en rojo: **Corregir / No guardar**). Atrás, desde cualquier pestaña, vuelve a Taxímetro.
+- La tarifa nueva vale para los viajes que se inician después de guardarla; el viaje en curso sigue con la suya.
 - Botón para quitar la app de la optimización de batería (lleva a la pantalla correcta en Samsung y en Motorola).
 
 ## Cálculo de la tarifa
@@ -105,7 +107,7 @@ Es un proyecto nativo de Android Studio en Kotlin, sin servidor ni claves pagas.
 | --- | --- | --- |
 | Lenguaje e interfaz | Kotlin + Jetpack Compose (Material 3) | minSdk 24 (Android 7), compileSdk 37, targetSdk 36 |
 | Mapa | osmdroid (OpenStreetMap) | Gratis, sin clave |
-| Buscar direcciones | Nominatim | Gratis; máximo 1 consulta por segundo, User-Agent propio de la app y caché de búsquedas |
+| Buscar direcciones | Photon (sugerencias mientras se escribe) + "Mis lugares" | Gratis, tolera errores de tipeo, limitado a Gualeguaychú; consultas espaciadas y con caché. Nominatim solo para la dirección de un punto tocado en el mapa (1 consulta por segundo) |
 | Ruta por calles | OSRM (servidor público) | Gratis, respeta las manos |
 | GPS | LocationManager + servicio en primer plano de tipo `location` | No depende de Google Play Services |
 | Permisos | Ubicación precisa, notificaciones (Android 13+), `FOREGROUND_SERVICE_LOCATION` (Android 14+), vibración, excepción de batería | Se piden la primera vez que se abre |
@@ -134,6 +136,7 @@ Remis/
     datos/TarifaRepo.kt      guardar configuración
     calculo/Historial.kt     viaje guardado, totales del día y del mes, exportar a CSV (puro, testeable)
     datos/HistorialRepo.kt   SQLite: viajes guardados (con la tarifa usada)
+    datos/LugaresRepo.kt     "Mis lugares" (puntos guardados con nombre)
     red/Geo.kt               Nominatim y OSRM (análisis de respuestas testeable, límite 1/s, caché)
     red/ControlPresupuesto.kt estado de la pestaña Presupuesto (sobrevive al cambio de pestaña)
     ui/AppRemis.kt           pestañas y pedido de permisos
@@ -198,7 +201,9 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Totales con viajes de ayer a las 23:59, del mes pasado y del año pasado | Hoy y el mes cuentan solo los suyos (hora argentina) |
 | Exportar dos viajes a CSV | Separador ";", acentos, del más viejo al más nuevo |
 | Respuestas de Nominatim y OSRM (búsqueda, dirección de un punto, ruta, sin ruta) | Nombres cortos ("San Martín 650"), descarta lo que queda fuera de Gualeguaychú, ruta en metros |
-| Varias búsquedas seguidas | Como mucho una consulta por segundo; las repetidas salen de la caché |
+| Varias búsquedas seguidas | Consultas espaciadas; las repetidas salen de la caché |
+| "Molinari 1865" sin el número en el mapa | Propone la calle Molinari (y Juan B. Molinari) para tocar la cuadra; descarta direcciones de otras calles |
+| Mis lugares guardados y leídos | Iguales; datos rotos no rompen la app |
 | Botón Terminar soltado a 1,2 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 1200 ms) |
 | Viaje en curso guardado en el teléfono y leído de nuevo | Igual, sin restos del anterior |
 
@@ -250,6 +255,11 @@ Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el 
    - Tocar el mapa marca A o B (después de poner A, pasa solo a B) y busca la dirección más cercana.
    - Nominatim: una consulta por segundo como máximo, caché, User-Agent `RemisTaximetro/<versión> (app familiar; Android)`, búsqueda limitada a la zona de Gualeguaychú. OSRM: servidor público. Mosaicos del mapa en la caché de la app.
    - Sin internet: avisa que el presupuesto necesita conexión y que el taxímetro funciona igual.
+   - **Cambio después de probarlo** ("Molinari 1865" no aparecía): en Gualeguaychú casi ninguna casa tiene el número cargado, ni en OpenStreetMap ni en el callejero oficial (API Georef de datos.gob.ar: calles con numeración en 0). Por eso:
+     - Un solo campo por dirección con **sugerencias mientras se escribe** (Photon, tolera errores: "Molinary" encuentra Molinari). Sin botones "Buscar".
+     - Si se escribe calle y número y el número no está en el mapa, propone la calle ("No está el 1865 en el mapa: elegila y tocá la cuadra"); al elegirla el mapa se acerca a esa calle y el punto queda con el nombre escrito.
+     - **Mis lugares**: cualquier punto se guarda con un nombre ("Casa", "Molinari 1865") y aparece primero al escribir. Se borran desde la lista al final de la pantalla.
+     - Probado en tu Samsung con "Molinari 500" (no con tu número, para no mandarlo a un servicio externo).
 7. Prueba real en el auto con tu Samsung, ajuste del filtro, vuelta corta con el Motorola y después instalación en los celulares de tus viejos.
 
 ### Instalación en los celulares de tus viejos
@@ -270,9 +280,35 @@ Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el 
 | El teléfono corta la app con la pantalla apagada | Excepción de batería, servicio en primer plano, aviso si se perdió señal y **Continuar viaje** al volver a abrir |
 | El Motorola se comporta distinto que el Samsung de pruebas | Vuelta corta de prueba con el Motorola antes de entregar |
 | Se pierde el keystore (`remis.jks`) | No se podría actualizar sin desinstalar (y se perdería el historial). Guardar copia del archivo y sus contraseñas fuera de la PC |
-| Una dirección no tiene número cargado en OpenStreetMap | La búsqueda devuelve la calle; se ajusta tocando el mapa |
+| Una dirección no tiene número cargado en OpenStreetMap (pasa con casi todas en Gualeguaychú) | La sugerencia propone la calle y se toca la cuadra en el mapa; las direcciones frecuentes se guardan en "Mis lugares" |
 | Los servidores públicos de Nominatim u OSRM no responden | Solo afecta a Presupuesto; el taxímetro sigue funcionando |
 | Se borra la app y se pierde el historial | Copia de seguridad de Google y exportar a CSV |
+
+## Pendientes (paso 7 y después)
+
+Estado al 30/11/2026: pasos 1 a 6 hechos y probados en tu Samsung. Falta todo lo que es en la calle.
+
+1. **Vuelta real en el auto con tu Samsung** (la hacés vos, con "Remis (prueba)" y **INICIAR**, no "Simular viaje"):
+   - Recorrido conocido; anotar dónde empezó y terminó y las cuadras contadas a mano.
+   - Una parte con la **pantalla apagada** (también queda pendiente desde el paso 3) y una **parada larga** para la espera.
+   - Si se puede, pasar por un lugar con mala señal (árboles, garaje).
+   - El registro GPS queda guardado en el celular (`Android/data/com.remis.taximetro.debug/files/registros/`, un CSV por viaje) aunque se cierre la app o se reinicie el celular; solo se pierde si se desinstala "Remis (prueba)" o se le borran los datos.
+2. **Revisar la vuelta**: prender la depuración inalámbrica, bajar los registros (`python tools/simular_viaje.py --bajar-registros <carpeta>`), comparar metros medidos contra los reales y ajustar `ParametrosGps` si hace falta (`factorPrecision` = 3, `segundosSenalContinua` = 3, `precisionMaximaM` = 30, etc.). Confirmar también la regla de la espera sin señal (ver Preguntas abiertas).
+3. **Vuelta corta con el Motorola** de tu padrastro (su ahorro de batería funciona distinto).
+4. **Copia de la firma fuera de la PC**: `C:\Users\Gonzalo\keystores\remis.jks` y `Remis/keystore.properties` (Drive o pendrive). Sin eso no se puede actualizar la app de tus viejos sin desinstalarla.
+5. **Instalar en los celulares de tus viejos**: APK release firmada (`./gradlew assembleRelease`), permisos de ubicación precisa y notificaciones, batería sin restricciones (Samsung: "Apps que nunca se suspenden"; Motorola: "Sin restricciones"), copia de seguridad de Google activa, y **cargar la tarifa real** (hoy trae los valores de prueba: bandera $1.000, cuadra $100). Conviene guardar en "Mis lugares" de cada celular la casa y las direcciones frecuentes.
+
+6. **Pasar el Presupuesto a Google Maps** (decidido que conviene; se deja para más adelante). Con OpenStreetMap no aparecen las direcciones con número en Gualeguaychú (ver paso 6); Google calcula dónde cae el número dentro de la cuadra.
+   - **Costo esperado: $0.** Gratis por mes (precios oficiales a nov. 2026): mapa en la app (Maps SDK para Android) ilimitado; sugerencias (Autocomplete) ilimitadas si terminan eligiendo un lugar; ubicar el lugar (Place Details Essentials) 10.000; ruta (Compute Routes Essentials) 10.000. Cuenta hecha con 25 clientes por día en cada remis y un presupuesto por cliente: ~3.000 ubicaciones y ~1.500 rutas al mes.
+   - **Lo hacés vos**: cuenta en console.cloud.google.com, proyecto "Remis" y facturación activada (pide tarjeta aunque no se gaste).
+   - **Después yo**: activar Maps SDK for Android, Places API (New) y Routes API; crear la clave **restringida a la app** (paquetes `com.remis.taximetro` y `com.remis.taximetro.debug` + huellas SHA-1 de la firma de prueba y de `remis.jks`); **límite diario ~300 consultas por servicio** (10.000 / 31) para que nunca se cobre, y alerta de presupuesto. La clave va en `local.properties`, fuera de Git.
+   - **Cambios en la app**: el Presupuesto pasa entero a Google (las condiciones de Google no permiten mostrar sus resultados sobre otro mapa): mapa de Google, sugerencias con sesión de Autocomplete, Place Details para ubicar y Routes para la ruta. Se mantiene "Mis lugares". El taxímetro no cambia: sigue sin internet y sin Google.
+
+Menores, cuando haya ganas:
+- Decidir si se agrega un email de contacto al User-Agent de Nominatim (lo recomiendan; no se puso el tuyo sin preguntarte).
+- Ruta Molinari 1865 → Romero 914 como archivo en `tools/rutas/`, si la querés para el simulador.
+- Actualizar versiones que marca lint (AGP 9.5.3, Gradle 9.9.3, Compose BOM 2026.11.01).
+- Versión de prueba: si se reanuda un viaje simulado, sigue con el GPS real y en el historial deja de figurar como "simulado" (solo cosmético).
 
 ## Preguntas abiertas
 

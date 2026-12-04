@@ -19,10 +19,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,8 +41,15 @@ import com.remis.taximetro.calculo.Tarifa
 import com.remis.taximetro.datos.TarifaRepo
 import kotlinx.coroutines.launch
 
+/** Cambios en la tarifa que todavía no se guardaron. [nueva] es null si hay campos con error. */
+data class CambiosTarifa(val nueva: Tarifa?)
+
 @Composable
-fun ConfigScreen(repo: TarifaRepo, modifier: Modifier = Modifier) {
+fun ConfigScreen(
+    repo: TarifaRepo,
+    onCambiosSinGuardar: (CambiosTarifa?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val guardada by repo.tarifa.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -55,6 +65,7 @@ fun ConfigScreen(repo: TarifaRepo, modifier: Modifier = Modifier) {
                     Toast.makeText(context, "Tarifa guardada", Toast.LENGTH_SHORT).show()
                 }
             },
+            onCambiosSinGuardar = onCambiosSinGuardar,
             modifier = modifier,
         )
     }
@@ -74,7 +85,12 @@ private class Borrador(t: Tarifa) {
 }
 
 @Composable
-private fun FormularioTarifa(guardada: Tarifa, onGuardar: (Tarifa) -> Unit, modifier: Modifier = Modifier) {
+private fun FormularioTarifa(
+    guardada: Tarifa,
+    onGuardar: (Tarifa) -> Unit,
+    onCambiosSinGuardar: (CambiosTarifa?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var b by remember(guardada) { mutableStateOf(Borrador(guardada)) }
     // Al guardar o descartar se suelta el campo activo: cierra el teclado y evita que la pantalla salte hacia él.
     val foco = LocalFocusManager.current
@@ -104,6 +120,11 @@ private fun FormularioTarifa(guardada: Tarifa, onGuardar: (Tarifa) -> Unit, modi
         redondeo = b.redondeo,
     )
     val hayCambios = nueva != guardada
+
+    // Se avisa afuera si hay cambios sin guardar, para preguntar antes de cambiar de pestaña.
+    val avisar by rememberUpdatedState(onCambiosSinGuardar)
+    LaunchedEffect(hayCambios, nueva) { avisar(if (hayCambios) CambiosTarifa(nueva) else null) }
+    DisposableEffect(Unit) { onDispose { avisar(null) } }
 
     Column(
         modifier

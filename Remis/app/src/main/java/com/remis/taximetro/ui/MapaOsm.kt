@@ -19,6 +19,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.remis.taximetro.red.Enfoque
 import com.remis.taximetro.red.Lugar
 import com.remis.taximetro.red.Ruta
 import com.remis.taximetro.red.Zona
@@ -40,6 +41,7 @@ fun MapaOsm(
     desde: Lugar?,
     hasta: Lugar?,
     ruta: Ruta?,
+    enfoque: Enfoque?,
     onTocar: (lat: Double, lon: Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -56,6 +58,7 @@ fun MapaOsm(
         }
     }
     val ultimaRutaEncuadrada = remember { arrayOfNulls<Ruta>(1) }
+    val ultimoEnfoque = remember { intArrayOf(0) }
 
     // El mapa sigue el ciclo de vida de la pantalla (descarga de mosaicos, memoria).
     val ciclo = LocalLifecycleOwner.current.lifecycle
@@ -87,6 +90,19 @@ fun MapaOsm(
             }
             desde?.let { marcadorDesde.position = GeoPoint(it.lat, it.lon); m.overlays.add(marcadorDesde) }
             hasta?.let { marcadorHasta.position = GeoPoint(it.lat, it.lon); m.overlays.add(marcadorHasta) }
+
+            // Pedido de acercarse a una calle (para tocar la cuadra) o a un lugar elegido.
+            if (enfoque != null && enfoque.id != ultimoEnfoque[0]) {
+                ultimoEnfoque[0] = enfoque.id
+                val caja = enfoque.caja
+                m.post {
+                    if (caja != null) {
+                        m.zoomToBoundingBox(BoundingBox(caja.norte, caja.este, caja.sur, caja.oeste).increaseByScale(1.3f), true)
+                    } else {
+                        m.controller.animateTo(GeoPoint(enfoque.lat, enfoque.lon), 17.0, 600L)
+                    }
+                }
+            }
 
             // Al llegar una ruta nueva, se encuadra entera.
             if (ruta != null && ultimaRutaEncuadrada[0] !== ruta && ruta.puntos.size >= 2) {
