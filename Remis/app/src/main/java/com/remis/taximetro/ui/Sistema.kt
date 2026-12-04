@@ -64,6 +64,13 @@ object Sistema {
         )
     }
 
+    /** Permiso para que la app instale su versión nueva ("Instalar apps desconocidas", desde Android 8). */
+    fun pedirPermisoInstalar(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val directo = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
+        if (!abrir(context, directo)) abrirAjustesDeLaApp(context)
+    }
+
     /** Vibración corta para confirmar una acción. */
     fun vibrar(context: Context, ms: Long = 90) {
         val vibrador = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

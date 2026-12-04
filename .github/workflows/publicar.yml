@@ -1,0 +1,92 @@
+# Publica una versión de Remis para los celulares de la familia (no va a Play Store).
+# Al subir una etiqueta v1.0, v1.1… arma el APK firmado y crea la versión en GitHub Releases
+# con el APK adjunto. La app instalada la encuentra sola y ofrece actualizar.
+#
+# Necesita estos secretos del repositorio (Settings > Secrets and variables > Actions):
+#   KEYSTORE_BASE64    remis.jks en base64
+#   KEYSTORE_PASSWORD  KEY_ALIAS  KEY_PASSWORD   tal como están en Remis/keystore.properties
+name: Publicar versión
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Remis
+    env:
+      # Huella del certificado de remis.jks. Si el APK sale firmado con otra llave, los celulares
+      # no lo pueden instalar encima de la versión que tienen: mejor que falle acá.
+      HUELLA_FIRMA: 5efce3ca2b8afa7046144ea97dbb45d6615742c392c20c5323630f623a2b7e00
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: La etiqueta coincide con versionName
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if ! grep -q "versionName = \"$VERSION\"" app/build.gradle.kts; then
+            echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con versionName en Remis/app/build.gradle.kts"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Datos de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Faltan los secretos de la firma (ver el comentario al principio de este archivo)"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/remis.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/remis.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Tests y APK firmado
+        run: ./gradlew testDebugUnitTest assembleRelease
+
+      - name: Revisar la firma
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          HUELLA=$("$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK" | grep -m1 "SHA-256 digest" | awk '{print $NF}')
+          if [ "$HUELLA" != "$HUELLA_FIRMA" ]; then
+            echo "::error::El APK salió firmado con otra llave ($HUELLA)"
+            exit 1
+          fi
+          cp "$APK" "$RUNNER_TEMP/Remis.apk"
+
+      - name: Crear la versión en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTAS="novedades/$VERSION.md"
+          if [ ! -f "$NOTAS" ]; then
+            NOTAS="$RUNNER_TEMP/notas.md"
+            echo "Versión $VERSION. Para actualizar, abrí Remis y tocá **Actualizar** en la pantalla de inicio." > "$NOTAS"
+          fi
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/Remis.apk" --title "Remis $VERSION" --notes-file "$NOTAS"
+
+      - name: Borrar la llave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/remis.jks" keystore.properties

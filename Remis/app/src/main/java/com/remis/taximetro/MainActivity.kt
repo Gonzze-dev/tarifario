@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
                         historialRepo = app.historialRepo,
                         control = app.controlViaje,
                         presupuesto = app.controlPresupuesto,
+                        actualizacion = app.controlActualizacion,
                     )
                 }
             }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Archivos que la app puede compartir (el CSV del historial). -->
+<!-- Archivos que la app puede pasar a otras: el CSV del historial y el APK de la versión nueva (al instalador). -->
 <paths>
     <cache-path name="exportes" path="exportes/" />
+    <cache-path name="actualizacion" path="actualizacion/" />
 </paths>

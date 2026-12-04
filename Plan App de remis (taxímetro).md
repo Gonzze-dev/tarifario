@@ -144,6 +144,8 @@ Remis/
     datos/LugaresRepo.kt     "Mis lugares" (puntos guardados con nombre)
     datos/ArchivoDanado.kt   si un archivo guardado se daña, se empieza de cero
     datos/AjustesRepo.kt     preferencias que no son la tarifa (el tema)
+    red/Actualizacion.kt     versión publicada en GitHub y comparación de versiones
+    red/ControlActualizacion.kt  buscar, bajar e instalar la versión nueva
     red/Geo.kt               Nominatim y OSRM (análisis de respuestas testeable, límite 1/s, caché)
     red/ControlPresupuesto.kt estado de la pestaña Presupuesto (sobrevive al cambio de pestaña)
     ui/AppRemis.kt           pestañas y pedido de permisos
@@ -286,13 +288,16 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 
 ### Instalación en los celulares de tus viejos
 
-- En Android Studio: *Build > Generate Signed App Bundle or APK > APK*, firmada con `remis.jks`. Subir el `versionCode` en cada versión nueva.
-- Pasar la APK por WhatsApp o cable y habilitar "instalar apps desconocidas" la primera vez.
+- Se publica en **GitHub Releases** (no va a Play Store). Enlace fijo que siempre da la última versión: https://github.com/Gonzze-dev/tarifario/releases/latest/download/Remis.apk
+- **Publicar una versión nueva**: subir `versionCode` y `versionName` en `Remis/app/build.gradle.kts`, escribir las novedades en `Remis/novedades/<versión>.md`, commitear y subir la etiqueta (`git tag v1.1 && git push origin v1.1`). GitHub Actions (`.github/workflows/publicar.yml`) corre los tests, arma el APK firmado, revisa que la firma sea la de `remis.jks` y crea la versión con `Remis.apk` adjunto. La llave y sus contraseñas están en los secretos del repositorio (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); GitHub no deja volver a leerlos, así que la copia de `remis.jks` fuera de la PC sigue haciendo falta.
+- Para armarla a mano en la PC: `./gradlew assembleRelease` dentro de `Remis/` (firma con `keystore.properties`).
+- **Primera instalación**: abrir el enlace desde el celular, abrir el APK y, si Android lo pide, activar "Permitir desde esta fuente".
+- **Actualizaciones**: la app busca en GitHub si hay una versión nueva al abrirse (como mucho cada 6 horas; sin internet no pasa nada). Si hay, aparece un aviso en la pantalla de inicio del taxímetro (solo sin viaje en curso) con **Actualizar**: la baja, la primera vez lleva a dar el permiso "Permitir desde esta fuente" a Remis, y abre el instalador de Android, que pregunta antes de instalar. Si se arranca un viaje mientras baja, no abre el instalador hasta que no haya viaje. La versión de prueba no busca actualizaciones.
 - Primera vez que se abre: permitir **ubicación precisa** (no la aproximada) y **notificaciones**.
 - **Samsung**: Ajustes > Batería > Límites de uso en segundo plano, y poner Remis en "Apps que nunca se suspenden". La app tiene un botón que lleva ahí.
 - **Motorola**: Ajustes > Batería > Uso de la app > Sin restricciones (en algunos modelos: Ajustes > Apps > Remis > Batería > Sin restricciones).
 - Verificar que la copia de seguridad de Google esté activa (Samsung: Ajustes > Cuentas y copia de seguridad; Motorola: Ajustes > Sistema > Copia de seguridad).
-- Actualizar: instalar la APK nueva encima (misma firma). La tarifa y el historial se mantienen.
+- Actualizar también se puede a mano: instalar la APK nueva encima (misma firma). La tarifa y el historial se mantienen.
 
 ### Riesgos
 

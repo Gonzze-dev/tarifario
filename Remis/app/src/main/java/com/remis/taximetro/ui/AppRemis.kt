@@ -36,6 +36,7 @@ import com.remis.taximetro.datos.AjustesRepo
 import com.remis.taximetro.datos.HistorialRepo
 import com.remis.taximetro.datos.TarifaRepo
 import com.remis.taximetro.gps.ControlViaje
+import com.remis.taximetro.red.ControlActualizacion
 import com.remis.taximetro.red.ControlPresupuesto
 import kotlinx.coroutines.launch
 
@@ -54,6 +55,7 @@ fun AppRemis(
     historialRepo: HistorialRepo,
     control: ControlViaje,
     presupuesto: ControlPresupuesto,
+    actualizacion: ControlActualizacion,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -82,9 +84,11 @@ fun AppRemis(
     }
 
     // Permisos: se vuelven a leer al volver a la app (por si los cambiaron desde Ajustes del teléfono).
+    // También se busca si hay una versión nueva (cada tantas horas; sin internet no pasa nada).
     var permisos by remember { mutableStateOf(Sistema.leerPermisos(context)) }
     LifecycleResumeEffect(Unit) {
         permisos = Sistema.leerPermisos(context)
+        actualizacion.buscar()
         onPauseOrDispose { }
     }
     val pedirPermisos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -116,6 +120,7 @@ fun AppRemis(
         when (pestana) {
             Pestana.TAXIMETRO -> TaximetroScreen(
                 control = control,
+                actualizacion = actualizacion,
                 permisos = permisos,
                 onPedirPermisos = { pedirPermisos.launch(Sistema.permisosNecesarios()) },
                 modifier = modifier,
