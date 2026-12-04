@@ -22,7 +22,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -146,12 +145,12 @@ fun PresupuestoScreen(control: ControlPresupuesto, tarifa: Tarifa?, modifier: Mo
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
+                BotonSecundario(
                     onClick = control::invertir,
                     enabled = ui.desde != null && ui.hasta != null,
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 ) { Text("Invertir A ⇄ B") }
-                OutlinedButton(onClick = control::limpiar, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                BotonSecundario(onClick = control::limpiar, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
                     Text("Limpiar")
                 }
             }
@@ -338,7 +337,7 @@ private fun Selector(texto: String, elegido: Boolean, onClick: () -> Unit) {
     if (elegido) {
         Button(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(texto) }
     } else {
-        OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(texto) }
+        BotonSecundario(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(texto) }
     }
 }
 

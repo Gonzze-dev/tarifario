@@ -22,9 +22,11 @@ Decisiones tomadas:
 
 Tres pestañas abajo (Taxímetro, Historial y Ajustes); la app abre en Taxímetro. Botones y números grandes en todas. La cuarta, Presupuesto, está oculta.
 
+Aspecto: siempre claro, aunque el celular esté en modo oscuro. Fondo blanco, tarjetas gris clarito y un solo color de acento, verde (`Acento` en `ui/tema/Tema.kt`: cambiarlo ahí cambia toda la app). TERMINAR es rojo. Los botones secundarios llevan un borde visible para que no se vean apagados.
+
 ### 1. Taxímetro (principal)
 
-- Botón grande **INICIAR**: desde ahí el GPS mide el recorrido y suma cuadras completas.
+- Botón **INICIAR**: un círculo grande en el medio de la pantalla, blanco con borde verde. Desde ahí el GPS mide el recorrido y suma cuadras completas.
 - En pantalla: total en grande, cuadras, tiempo de espera, tiempo total y precisión del GPS.
 - Aviso visible cuando la espera está contando, y aviso **Sin señal GPS** cuando se pierde la señal.
 - Espera manual: botón **ESPERA / SEGUIR**. Espera automática: arranca sola a los N segundos parado y se corta al moverse.
@@ -146,7 +148,7 @@ Remis/
     ui/Sistema.kt            permisos, batería y ajustes del teléfono
     ui/Componentes.kt        tarjetas, campos y opciones reutilizables
     ui/Formato.kt            "$ 2.600", "8:20"
-    ui/tema/Tema.kt          colores y letra grande
+    ui/tema/Tema.kt          colores (siempre claro, acento verde) y letra grande
     ui/TaximetroScreen.kt
     ui/BotonMantener.kt      botón de 0,7 s con progreso y vibración
     ui/PresupuestoScreen.kt
@@ -273,6 +275,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 - **Archivos dañados** (tarifa, viaje en curso, Mis lugares): se empieza de cero en lugar de cerrar la app.
 - **Copia de seguridad** sin el viaje en curso.
 - Después, a pedido tuyo: TERMINAR pasó de 1,5 s a **0,7 s** (probado: 400 ms no cierra, 1 s sí, con animaciones normales y apagadas) y se sacó el resumen de la tarifa de la pantalla de inicio del taxímetro.
+- Interfaz nueva (3/12): toda blanca, con acento verde, INICIAR redondo en el medio y TERMINAR rojo. Se sacó el modo oscuro.
 
 ### Instalación en los celulares de tus viejos
 

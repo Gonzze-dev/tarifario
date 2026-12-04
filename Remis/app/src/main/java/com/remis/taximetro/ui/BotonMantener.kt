@@ -42,8 +42,8 @@ fun BotonMantener(
     onCompletar: () -> Unit,
     modifier: Modifier = Modifier,
     duracionMs: Int = 700,
-    colorFondo: Color = MaterialTheme.colorScheme.errorContainer,
-    colorTexto: Color = MaterialTheme.colorScheme.onErrorContainer,
+    colorFondo: Color = MaterialTheme.colorScheme.error,
+    colorTexto: Color = MaterialTheme.colorScheme.onError,
 ) {
     val context = LocalContext.current
     val progreso = remember { Animatable(0f) }

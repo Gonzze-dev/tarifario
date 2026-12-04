@@ -21,7 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -114,7 +113,7 @@ fun HistorialScreen(repo: HistorialRepo, modifier: Modifier = Modifier) {
                         onClick = { compartirCsv(context, lista, calendario) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                     ) { Text("Exportar a CSV (WhatsApp, Drive…)") }
-                    OutlinedButton(
+                    BotonSecundario(
                         onClick = { borrarTodos = true },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) { Text("Borrar todos los viajes") }

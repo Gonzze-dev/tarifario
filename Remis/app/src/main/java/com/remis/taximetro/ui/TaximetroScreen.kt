@@ -1,14 +1,21 @@
 package com.remis.taximetro.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -16,7 +23,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -97,30 +103,49 @@ private fun PantallaInicio(
     onPedirPermisos: () -> Unit,
     modifier: Modifier,
 ) {
-    Column(
-        modifier
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Taxímetro", style = MaterialTheme.typography.headlineMedium)
-
-        ui.pendiente?.let { TarjetaPendiente(it, onContinuar, onTerminarPendiente, onDescartar) }
-
-        if (!permisos.todoOk) TarjetaPermisos(permisos, onPedirPermisos)
-
-        val puedeIniciar = permisos.ubicacionPrecisa && ui.pendiente == null
-        Button(
-            onClick = onIniciar,
-            enabled = puedeIniciar,
-            shape = RoundedCornerShape(32.dp),
-            modifier = Modifier.fillMaxWidth().height(180.dp),
+    BoxWithConstraints(modifier) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("INICIAR", fontSize = 48.sp, fontWeight = FontWeight.Bold)
+            Text("Taxímetro", style = MaterialTheme.typography.headlineMedium)
+
+            ui.pendiente?.let { TarjetaPendiente(it, onContinuar, onTerminarPendiente, onDescartar) }
+
+            if (!permisos.todoOk) TarjetaPermisos(permisos, onPedirPermisos)
+
+            // El círculo queda en el medio del espacio libre (con la pantalla vacía, en el medio de la pantalla).
+            Spacer(Modifier.weight(1f))
+            val puedeIniciar = permisos.ubicacionPrecisa && ui.pendiente == null
+            BotonIniciar(habilitado = puedeIniciar, onClick = onIniciar, modifier = Modifier.align(Alignment.CenterHorizontally))
+            when {
+                ui.pendiente != null -> Aviso("Primero elegí qué hacer con el viaje sin terminar.")
+                !permisos.ubicacionPrecisa -> Aviso("Para iniciar hace falta el permiso de ubicación precisa.")
+            }
+            Spacer(Modifier.weight(1f))
         }
-        when {
-            ui.pendiente != null -> Aviso("Primero elegí qué hacer con el viaje sin terminar.")
-            !permisos.ubicacionPrecisa -> Aviso("Para iniciar hace falta el permiso de ubicación precisa.")
+    }
+}
+
+/** Círculo grande del color del fondo, con el contorno y la letra del color de acento. */
+@Composable
+private fun BotonIniciar(habilitado: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val color = if (habilitado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    Surface(
+        onClick = onClick,
+        enabled = habilitado,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.background,
+        contentColor = color,
+        border = BorderStroke(8.dp, color),
+        modifier = modifier.size(260.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text("INICIAR", fontSize = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
     }
 }
@@ -152,10 +177,10 @@ private fun TarjetaPendiente(
             Button(onClick = onContinuar, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
                 Text("Continuar viaje")
             }
-            OutlinedButton(onClick = onTerminar, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            BotonSecundario(onClick = onTerminar, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text("Terminar y guardar")
             }
-            OutlinedButton(onClick = onDescartar, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            BotonSecundario(onClick = onDescartar, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text("Descartar")
             }
         }
@@ -201,7 +226,8 @@ private fun PantallaEnCurso(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Las tres tarjetas con la misma altura, aunque Cuadras tenga una línea más.
+                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Dato("Cuadras", "${estado.desglose.cuadras}", "${miles(estado.metros.roundToInt().toLong())} m", Modifier.weight(1f))
                     Dato("Espera", minutosSegundos(estado.segundosEspera), null, Modifier.weight(1f))
                     Dato("Tiempo", duracion(estado.segundosTotales), null, Modifier.weight(1f))
@@ -285,7 +311,7 @@ private fun AvisoGps(ui: UiViaje, estado: EstadoViaje) {
 
 @Composable
 private fun Dato(titulo: String, valor: String, detalle: String?, modifier: Modifier = Modifier) {
-    Card(modifier) {
+    Card(modifier.fillMaxHeight()) {
         Column(
             Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -350,7 +376,7 @@ private fun PantallaTerminado(
             }
             val quedan = ((hasta - ahora + 999) / 1000).coerceAtLeast(0)
             if (quedan > 0) {
-                OutlinedButton(onClick = onReanudar, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+                BotonSecundario(onClick = onReanudar, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
                     Text("Reanudar el viaje ($quedan s)")
                 }
             }
@@ -387,7 +413,7 @@ private fun TarjetaPermisos(permisos: EstadoPermisos, onPedirPermisos: () -> Uni
             "Si no aparece la pregunta, activalos a mano desde los ajustes de la app.",
             style = MaterialTheme.typography.bodyMedium,
         )
-        OutlinedButton(
+        BotonSecundario(
             onClick = { Sistema.abrirAjustesDeLaApp(context) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {

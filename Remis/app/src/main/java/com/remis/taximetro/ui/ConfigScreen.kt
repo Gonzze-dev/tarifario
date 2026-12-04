@@ -16,7 +16,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -196,7 +195,7 @@ private fun FormularioTarifa(
             )
         }
         if (hayCambios) {
-            OutlinedButton(
+            BotonSecundario(
                 onClick = {
                     foco.clearFocus()
                     b = Borrador(guardada)
@@ -268,7 +267,7 @@ private fun TarjetaBateria() {
                 "Si el teléfono tiene un ahorro de batería propio, permití que Remis funcione en segundo plano."
         }
         Text(instrucciones, style = MaterialTheme.typography.bodyMedium)
-        OutlinedButton(
+        BotonSecundario(
             onClick = { Sistema.abrirAjustesDeLaApp(context) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
