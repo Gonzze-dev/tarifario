@@ -62,7 +62,6 @@ Aspecto: siempre claro, aunque el celular esté en modo oscuro. Fondo blanco, ta
 - Minutos de espera gratis, tamaño del bloque de espera en minutos y precio por bloque.
 - Modo de espera: manual o automático; segundos parado para que arranque la automática.
 - Redondeo del total: exacto, o a 10, 50 o 100 pesos.
-- Ejemplo en vivo ("10 cuadras + 8 min de espera = …") para comprobar la tarifa antes de guardar.
 - Si se cambia de pestaña (o se toca Atrás) con la tarifa cambiada y sin guardar, pregunta: **Guardar / Volver / No guardar** (con campos en rojo: **Corregir / No guardar**). Atrás, desde cualquier pestaña, vuelve a Taxímetro.
 - La tarifa nueva vale para los viajes que se inician después de guardarla; el viaje en curso sigue con la suya.
 - Botón para quitar la app de la optimización de batería (lleva a la pantalla correcta en Samsung y en Motorola).
@@ -279,6 +278,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 - Después, a pedido tuyo: TERMINAR pasó de 1,5 s a **0,7 s** (probado: 400 ms no cierra, 1 s sí, con animaciones normales y apagadas) y se sacó el resumen de la tarifa de la pantalla de inicio del taxímetro.
 - Interfaz nueva (3/12): toda blanca, con acento verde, INICIAR redondo en el medio y TERMINAR rojo. Se sacó el modo oscuro.
 - Pantalla del viaje (3/12): sin el cartel "ESPERA CONTANDO" (ahora se pone verde la tarjeta), sin la línea de precisión del GPS ni la ayuda de TERMINAR, ESPERA y TERMINAR en fila, y **Salir sin guardar**.
+- Configuración (3/12): se sacó el ejemplo "10 cuadras + 8 min de espera".
 
 ### Instalación en los celulares de tus viejos
 

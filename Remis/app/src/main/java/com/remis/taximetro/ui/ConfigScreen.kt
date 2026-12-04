@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -176,8 +174,6 @@ private fun FormularioTarifa(
             )
         }
 
-        TarjetaEjemplo(nueva)
-
         Button(
             onClick = {
                 foco.clearFocus()
@@ -208,28 +204,6 @@ private fun FormularioTarifa(
 
         TarjetaBateria()
         Spacer(Modifier.height(8.dp))
-    }
-}
-
-/** "10 cuadras + 8 min de espera = …", calculado con lo que está escrito, antes de guardar. */
-@Composable
-private fun TarjetaEjemplo(tarifa: Tarifa?) {
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Ejemplo: 10 cuadras + 8 min de espera", style = MaterialTheme.typography.titleMedium)
-            if (tarifa == null) {
-                Text("Corregí los campos en rojo para ver el ejemplo.", style = MaterialTheme.typography.bodyLarge)
-            } else {
-                val d = tarifa.calcular(metros = 10.0 * tarifa.metrosPorCuadra, segundosEspera = 8 * 60L)
-                DetalleDesglose(d, tarifa)
-            }
-        }
     }
 }
 
