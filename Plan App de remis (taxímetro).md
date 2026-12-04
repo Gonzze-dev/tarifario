@@ -22,11 +22,11 @@ Decisiones tomadas:
 
 Tres pestañas abajo (Taxímetro, Historial y Ajustes); la app abre en Taxímetro. Botones y números grandes en todas. La cuarta, Presupuesto, está oculta.
 
-Aspecto: siempre claro, aunque el celular esté en modo oscuro. Fondo blanco, tarjetas gris clarito y un solo color de acento, verde (`Acento` en `ui/tema/Tema.kt`: cambiarlo ahí cambia toda la app). TERMINAR es rojo. Los botones secundarios llevan un borde visible para que no se vean apagados.
+Aspecto: tema claro u oscuro, igual que el celular salvo que se elija otro en Configuración. Claro: fondo blanco, tarjetas gris clarito y un solo color de acento, verde (`Acento` en `ui/tema/Tema.kt`: cambiarlo ahí cambia toda la app). Oscuro: fondo casi negro, tarjetas gris oscuro y el mismo verde más claro (`AcentoOscuro`). TERMINAR es negro en el claro y gris en el oscuro, siempre con letra blanca. Los botones secundarios llevan un borde visible para que no se vean apagados.
 
 ### 1. Taxímetro (principal)
 
-- Botón **INICIAR**: un círculo grande en el medio de la pantalla, blanco con borde verde. Desde ahí el GPS mide el recorrido y suma cuadras completas.
+- Botón **INICIAR**: un círculo grande en el medio de la pantalla, del color del fondo con borde verde. Hay que mantenerlo apretado 0,3 s: mientras tanto se llena de verde claro desde abajo, y al completarse vibra y arranca el viaje (así no se inicia con un roce). Desde ahí el GPS mide el recorrido y suma cuadras completas.
 - En pantalla: total en grande, cuadras, tiempo de espera y tiempo total. La tarjeta de la espera se pone verde mientras cuenta.
 - Del GPS solo se avisa si hay un problema: **Sin señal GPS**, ubicación apagada o sin permiso.
 - Espera manual: botón **ESPERA / SEGUIR**, al lado de TERMINAR. Espera automática: arranca sola a los N segundos parado y se corta al moverse (ahí TERMINAR ocupa todo el ancho).
@@ -64,6 +64,7 @@ Aspecto: siempre claro, aunque el celular esté en modo oscuro. Fondo blanco, ta
 - Redondeo del total: exacto, o a 10, 50 o 100 pesos.
 - Si se cambia de pestaña (o se toca Atrás) con la tarifa cambiada y sin guardar, pregunta: **Guardar / Volver / No guardar** (con campos en rojo: **Corregir / No guardar**). Atrás, desde cualquier pestaña, vuelve a Taxímetro.
 - La tarifa nueva vale para los viajes que se inician después de guardarla; el viaje en curso sigue con la suya.
+- **Tema**: igual que el celular (por defecto), claro u oscuro. Se aplica al elegirlo, sin el botón de guardar, y se guarda aparte de la tarifa.
 - Botón para quitar la app de la optimización de batería (lleva a la pantalla correcta en Samsung y en Motorola).
 
 ## Cálculo de la tarifa
@@ -142,13 +143,14 @@ Remis/
     datos/HistorialRepo.kt   SQLite: viajes guardados (con la tarifa usada)
     datos/LugaresRepo.kt     "Mis lugares" (puntos guardados con nombre)
     datos/ArchivoDanado.kt   si un archivo guardado se daña, se empieza de cero
+    datos/AjustesRepo.kt     preferencias que no son la tarifa (el tema)
     red/Geo.kt               Nominatim y OSRM (análisis de respuestas testeable, límite 1/s, caché)
     red/ControlPresupuesto.kt estado de la pestaña Presupuesto (sobrevive al cambio de pestaña)
     ui/AppRemis.kt           pestañas y pedido de permisos
     ui/Sistema.kt            permisos, batería y ajustes del teléfono
     ui/Componentes.kt        tarjetas, campos y opciones reutilizables
     ui/Formato.kt            "$ 2.600", "8:20"
-    ui/tema/Tema.kt          colores (siempre claro, acento verde) y letra grande
+    ui/tema/Tema.kt          colores (claro y oscuro, acento verde) y letra grande
     ui/TaximetroScreen.kt
     ui/BotonMantener.kt      botón de 0,7 s con progreso y vibración
     ui/PresupuestoScreen.kt
@@ -209,6 +211,7 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Varias búsquedas seguidas | Consultas espaciadas; las repetidas salen de la caché |
 | "Molinari 1865" sin el número en el mapa | Propone la calle Molinari (y Juan B. Molinari) para tocar la cuadra; descarta direcciones de otras calles |
 | Mis lugares guardados y leídos | Iguales; datos rotos no rompen la app |
+| INICIAR soltado antes de 0,3 s | No arranca el viaje (probado con 120 y 260 ms; 600 ms sí arranca) |
 | Salir sin guardar, confirmado | Vuelve a INICIAR, se apaga el servicio, el viaje no va al historial y no aparece como "sin terminar" al volver a abrir la app |
 | Botón Terminar soltado a 0,4 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 400 ms), también con las animaciones del teléfono apagadas (`settings put global animator_duration_scale 0`) |
 | El sistema cierra la app en pleno viaje | El servicio vuelve solo y el viaje sigue (se prueba en el celular matando el proceso con `run-as … kill -9`) |
@@ -279,6 +282,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 - Interfaz nueva (3/12): toda blanca, con acento verde, INICIAR redondo en el medio y TERMINAR rojo. Se sacó el modo oscuro.
 - Pantalla del viaje (3/12): sin el cartel "ESPERA CONTANDO" (ahora se pone verde la tarjeta), sin la línea de precisión del GPS ni la ayuda de TERMINAR, ESPERA y TERMINAR en fila, y **Salir sin guardar**.
 - Configuración (3/12): se sacó el ejemplo "10 cuadras + 8 min de espera".
+- Tema oscuro (3/12), elegible en Configuración (por defecto, igual que el celular). INICIAR se mantiene apretado 0,3 s y se llena de verde; TERMINAR pasó de rojo a negro (gris en el oscuro).
 
 ### Instalación en los celulares de tus viejos
 

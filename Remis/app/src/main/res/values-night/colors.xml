@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fondo de la ventana al abrir la app con el celular en modo oscuro (el mismo del tema oscuro). -->
+    <color name="fondo">#FF121314</color>
+</resources>

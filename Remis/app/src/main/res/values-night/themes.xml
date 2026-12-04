@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Celular en modo oscuro: la ventana abre oscura. Después la app aplica el tema elegido en Configuración. -->
+    <style name="Theme.Remis" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+</resources>

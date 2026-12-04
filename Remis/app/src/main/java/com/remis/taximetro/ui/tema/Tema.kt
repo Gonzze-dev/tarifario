@@ -2,16 +2,23 @@ package com.remis.taximetro.ui.tema
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Color de acento de toda la app (INICIAR, botones principales, pestaña elegida). */
+/** Color de acento de toda la app (INICIAR, botones principales, pestaña elegida), en el tema claro. */
 val Acento = Color(0xFF1B7F3B)
 
-// Siempre claro, aunque el celular esté en modo oscuro: fondo blanco, tarjetas gris clarito y un solo acento.
+/** El mismo verde, más claro, para que se lea sobre el fondo negro del tema oscuro. */
+val AcentoOscuro = Color(0xFF6FD68E)
+
+// Claro: fondo blanco, tarjetas gris clarito y un solo acento.
 // Colores fijos (sin los del fondo de pantalla) para que se vea igual en todos los celulares.
 private val Claro = lightColorScheme(
     primary = Acento,
@@ -46,6 +53,40 @@ private val Claro = lightColorScheme(
     surfaceContainerHighest = Color(0xFFF1F3F5),
 )
 
+// Oscuro: fondo casi negro, tarjetas gris oscuro y el mismo verde.
+private val Oscuro = darkColorScheme(
+    primary = AcentoOscuro,
+    onPrimary = Color(0xFF00391A),
+    primaryContainer = Color(0xFF14512B),
+    onPrimaryContainer = Color(0xFFB7F5C6),
+    secondary = Color(0xFFB4CCBB),
+    onSecondary = Color(0xFF203528),
+    secondaryContainer = Color(0xFF1F3A29),
+    onSecondaryContainer = Color(0xFFC6EDD0),
+    tertiary = Color(0xFFB4CCBB),
+    onTertiary = Color(0xFF203528),
+    error = Color(0xFFE53935),
+    onError = Color.White,
+    errorContainer = Color(0xFF5C1A17),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF121314),
+    onBackground = Color(0xFFE6E8EA),
+    surface = Color(0xFF121314),
+    onSurface = Color(0xFFE6E8EA),
+    // Igual que en el claro: distinto de los colores de las tarjetas.
+    surfaceVariant = Color(0xFF3A3F44),
+    onSurfaceVariant = Color(0xFFA9AEB4),
+    outline = Color(0xFF6B7178),
+    outlineVariant = Color(0xFF33373B),
+    surfaceBright = Color(0xFF2E3134),
+    surfaceDim = Color(0xFF121314),
+    surfaceContainerLowest = Color(0xFF0D0E0F),
+    surfaceContainerLow = Color(0xFF17181A),
+    surfaceContainer = Color(0xFF1B1D20),
+    surfaceContainerHigh = Color(0xFF212428),
+    surfaceContainerHighest = Color(0xFF25282C),
+)
+
 // Letra más grande que la estándar: se usa en el auto, de un vistazo.
 private val base = Typography()
 private val TipografiaGrande = Typography(
@@ -60,7 +101,16 @@ private val TipografiaGrande = Typography(
     labelMedium = base.labelMedium.copy(fontSize = 14.sp, lineHeight = 18.sp),
 )
 
+private val LocalOscuro = staticCompositionLocalOf { false }
+
+/** Fondo de TERMINAR (con letra blanca): negro en el tema claro; gris en el oscuro, donde el negro no se vería. */
+val colorTerminar: Color
+    @Composable @ReadOnlyComposable
+    get() = if (LocalOscuro.current) Color(0xFF4A4F55) else Color(0xFF1A1C1E)
+
 @Composable
-fun RemisTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = Claro, typography = TipografiaGrande, content = content)
+fun RemisTheme(oscuro: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalOscuro provides oscuro) {
+        MaterialTheme(colorScheme = if (oscuro) Oscuro else Claro, typography = TipografiaGrande, content = content)
+    }
 }

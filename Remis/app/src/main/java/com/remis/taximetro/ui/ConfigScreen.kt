@@ -35,6 +35,8 @@ import com.remis.taximetro.calculo.LimitesTarifa
 import com.remis.taximetro.calculo.ModoEspera
 import com.remis.taximetro.calculo.Redondeo
 import com.remis.taximetro.calculo.Tarifa
+import com.remis.taximetro.datos.AjustesRepo
+import com.remis.taximetro.datos.ModoTema
 import com.remis.taximetro.datos.TarifaRepo
 import kotlinx.coroutines.launch
 
@@ -44,10 +46,12 @@ data class CambiosTarifa(val nueva: Tarifa?)
 @Composable
 fun ConfigScreen(
     repo: TarifaRepo,
+    ajustes: AjustesRepo,
     onCambiosSinGuardar: (CambiosTarifa?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val guardada by repo.tarifa.collectAsStateWithLifecycle(initialValue = null)
+    val tema by ajustes.tema.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val tarifa = guardada
@@ -64,6 +68,24 @@ fun ConfigScreen(
             },
             onCambiosSinGuardar = onCambiosSinGuardar,
             modifier = modifier,
+        ) {
+            tema?.let { actual -> SeccionTema(actual, onElegir = { scope.launch { ajustes.guardarTema(it) } }) }
+        }
+    }
+}
+
+/** Claro u oscuro. Se aplica al elegirlo, sin el botón de guardar (que es de la tarifa). */
+@Composable
+private fun SeccionTema(actual: ModoTema, onElegir: (ModoTema) -> Unit) {
+    Seccion("Tema") {
+        OpcionUnica(
+            opciones = listOf(
+                ModoTema.SISTEMA to "Igual que el celular",
+                ModoTema.CLARO to "Claro",
+                ModoTema.OSCURO to "Oscuro",
+            ),
+            seleccion = actual,
+            onSeleccion = onElegir,
         )
     }
 }
@@ -87,6 +109,7 @@ private fun FormularioTarifa(
     onGuardar: (Tarifa) -> Unit,
     onCambiosSinGuardar: (CambiosTarifa?) -> Unit,
     modifier: Modifier = Modifier,
+    otrasSecciones: @Composable () -> Unit,
 ) {
     var b by remember(guardada) { mutableStateOf(Borrador(guardada)) }
     // Al guardar o descartar se suelta el campo activo: cierra el teclado y evita que la pantalla salte hacia él.
@@ -202,6 +225,7 @@ private fun FormularioTarifa(
             }
         }
 
+        otrasSecciones()
         TarjetaBateria()
         Spacer(Modifier.height(8.dp))
     }

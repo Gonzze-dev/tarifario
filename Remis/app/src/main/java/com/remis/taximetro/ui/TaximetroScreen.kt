@@ -1,6 +1,8 @@
 package com.remis.taximetro.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,11 +36,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,8 +64,8 @@ import com.remis.taximetro.datos.ViajeGuardado
 import com.remis.taximetro.gps.ControlViaje
 import com.remis.taximetro.gps.UiViaje
 import com.remis.taximetro.prueba.Prueba
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 @Composable
 fun TaximetroScreen(
@@ -126,7 +139,7 @@ private fun PantallaInicio(
             // El círculo queda en el medio del espacio libre (con la pantalla vacía, en el medio de la pantalla).
             Spacer(Modifier.weight(1f))
             val puedeIniciar = permisos.ubicacionPrecisa && ui.pendiente == null
-            BotonIniciar(habilitado = puedeIniciar, onClick = onIniciar, modifier = Modifier.align(Alignment.CenterHorizontally))
+            BotonIniciar(habilitado = puedeIniciar, onIniciar = onIniciar, modifier = Modifier.align(Alignment.CenterHorizontally))
             when {
                 ui.pendiente != null -> Aviso("Primero elegí qué hacer con el viaje sin terminar.")
                 !permisos.ubicacionPrecisa -> Aviso("Para iniciar hace falta el permiso de ubicación precisa.")
@@ -136,24 +149,51 @@ private fun PantallaInicio(
     }
 }
 
-/** Círculo grande del color del fondo, con el contorno y la letra del color de acento. */
+/**
+ * Círculo grande del color del fondo, con el contorno y la letra del color de acento.
+ * Hay que mantenerlo apretado [DURACION_INICIAR_MS]: mientras tanto se llena de verde claro desde abajo.
+ */
 @Composable
-private fun BotonIniciar(habilitado: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun BotonIniciar(habilitado: Boolean, onIniciar: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val color = if (habilitado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-    Surface(
-        onClick = onClick,
-        enabled = habilitado,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.background,
-        contentColor = color,
-        border = BorderStroke(8.dp, color),
-        modifier = modifier.size(260.dp),
+    val relleno = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+    val progreso = remember { Animatable(0f) }
+    val alIniciar by rememberUpdatedState(onIniciar)
+    val scope = rememberCoroutineScope()
+    Box(
+        modifier
+            .size(260.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.background)
+            // El borde va después del relleno en la cadena, así se dibuja encima.
+            .border(8.dp, color, CircleShape)
+            .drawBehind {
+                val alto = size.height * progreso.value
+                drawRect(relleno, topLeft = Offset(0f, size.height - alto), size = Size(size.width, alto))
+            }
+            .then(
+                if (habilitado) {
+                    Modifier.mantenerApretado(progreso, DURACION_INICIAR_MS, scope) {
+                        Sistema.vibrar(context)
+                        alIniciar()
+                    }
+                } else {
+                    Modifier
+                },
+            )
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = "INICIAR. Mantener apretado."
+                if (!habilitado) disabled()
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text("INICIAR", fontSize = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        }
+        Text("INICIAR", color = color, fontSize = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
     }
 }
+
+private const val DURACION_INICIAR_MS = 300
 
 @Composable
 private fun TarjetaPendiente(

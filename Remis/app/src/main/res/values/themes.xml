@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Siempre claro, también con el celular en modo oscuro (no hay values-night). -->
+    <!-- Celular en modo claro (con modo oscuro: values-night). Después la app aplica el tema elegido en Configuración. -->
     <style name="Theme.Remis" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:windowLightStatusBar">true</item>
