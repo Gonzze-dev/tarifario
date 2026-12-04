@@ -50,6 +50,19 @@ class TaximetroService : Service() {
             return START_NOT_STICKY
         }
 
+        if (intent == null) {
+            // El sistema cerró la app en pleno viaje y volvió a arrancar el servicio (START_STICKY):
+            // el viaje guardado sigue solo. Si no hay ninguno, no hay nada que medir.
+            scope.launch { if (control.seguirTrasReinicio()) medir() else stopSelf() }
+        } else {
+            medir()
+        }
+        // Si el sistema cierra la app, vuelve a arrancar el servicio. Si no lo logra, al abrir la app
+        // se ofrece "Continuar viaje" como siempre.
+        return START_STICKY
+    }
+
+    private fun medir() {
         if (fuente == null) {
             // En la versión de prueba puede venir una simulación en lugar del GPS.
             fuente = (Prueba.fuente(this) ?: GpsReal(this)).also { gps ->
@@ -70,8 +83,6 @@ class TaximetroService : Service() {
                 }
             }
         }
-        // Si el sistema mata la app, no se reinicia sola: al abrirla se ofrece "Continuar viaje".
-        return START_NOT_STICKY
     }
 
     private fun actualizarNotificacion() {

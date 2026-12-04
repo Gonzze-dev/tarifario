@@ -14,7 +14,7 @@ import com.remis.taximetro.calculo.Instantanea
 import com.remis.taximetro.calculo.Punto
 import kotlinx.coroutines.flow.first
 
-private val Context.almacenViaje by preferencesDataStore(name = "viaje_en_curso")
+private val Context.almacenViaje by preferencesDataStore(name = "viaje_en_curso", corruptionHandler = archivoDanado())
 
 /** Un viaje sin terminar guardado en el teléfono, y cuándo se guardó por última vez. */
 data class ViajeGuardado(val instantanea: Instantanea, val guardadoMs: Long)

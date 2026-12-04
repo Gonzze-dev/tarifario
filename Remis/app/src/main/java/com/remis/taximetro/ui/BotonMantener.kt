@@ -1,7 +1,7 @@
 package com.remis.taximetro.ui
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,8 +62,16 @@ fun BotonMantener(
                 awaitEachGesture {
                     awaitFirstDown()
                     val llenado = scope.launch {
-                        val restante = ((1f - progreso.value) * duracionMs).toInt().coerceAtLeast(1)
-                        progreso.animateTo(1f, tween(restante, easing = LinearEasing))
+                        // El llenado sigue el reloj, no una animación: con las animaciones del teléfono apagadas
+                        // (accesibilidad, ahorro de batería) una animación termina al instante y el botón
+                        // se completaría con una apretada corta.
+                        val desde = progreso.value
+                        val inicioMs = SystemClock.uptimeMillis()
+                        while (progreso.value < 1f) {
+                            withFrameMillis { }
+                            val avance = desde + (SystemClock.uptimeMillis() - inicioMs).toFloat() / duracionMs
+                            progreso.snapTo(avance.coerceAtMost(1f))
+                        }
                         Sistema.vibrar(context)
                         alCompletar()
                         progreso.snapTo(0f)

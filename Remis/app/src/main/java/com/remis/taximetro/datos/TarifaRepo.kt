@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private val Context.almacenTarifa by preferencesDataStore(name = "tarifa")
+private val Context.almacenTarifa by preferencesDataStore(name = "tarifa", corruptionHandler = archivoDanado())
 
 /** Guarda la tarifa en el teléfono. */
 class TarifaRepo(context: Context) {

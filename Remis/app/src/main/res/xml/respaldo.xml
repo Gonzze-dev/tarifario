@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copia de seguridad de Google hasta Android 11. Entra todo (tarifa, historial, Mis lugares) menos el viaje en curso:
+    restaurado en otro celular o días después, aparecería como un viaje viejo "sin terminar".
+-->
+<full-backup-content>
+    <exclude domain="file" path="datastore/viaje_en_curso.preferences_pb" />
+</full-backup-content>

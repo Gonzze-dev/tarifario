@@ -58,7 +58,7 @@ class HistorialRepo(context: Context) {
         _viajes.value = lista
     }
 
-    private class Base(context: Context) : SQLiteOpenHelper(context, "historial.db", null, 1) {
+    private class Base(context: Context) : SQLiteOpenHelper(context, "historial.db", null, VERSION) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 """
@@ -91,11 +91,26 @@ class HistorialRepo(context: Context) {
             db.execSQL("CREATE INDEX viajes_inicio ON $TABLA (inicio_ms)")
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, anterior: Int, nueva: Int) = Unit
+        /**
+         * Los viajes guardados en los celulares no se pueden perder: cada cambio de la tabla sube [VERSION],
+         * cambia [onCreate] para las instalaciones nuevas y agrega acá el paso que lleva una base de la versión
+         * anterior a la nueva (por ejemplo `1 -> db.execSQL("ALTER TABLE $TABLA ADD COLUMN ...")`).
+         * Si falta un paso, la app falla al abrir la base en la versión de prueba, antes de llegar a los celulares,
+         * en lugar de dejar de guardar viajes sin avisar.
+         */
+        override fun onUpgrade(db: SQLiteDatabase, anterior: Int, nueva: Int) {
+            for (version in anterior until nueva) {
+                when (version) {
+                    else -> error("Falta la migración del historial de la versión $version a la ${version + 1}")
+                }
+            }
+        }
     }
 
     private companion object {
         const val TABLA = "viajes"
+        /** Versión de la tabla; ver [Base.onUpgrade]. */
+        const val VERSION = 1
 
         fun ViajeHistorial.aValores() = ContentValues().apply {
             put("inicio_ms", inicioMs)

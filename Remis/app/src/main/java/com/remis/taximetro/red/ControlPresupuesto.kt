@@ -141,7 +141,10 @@ class ControlPresupuesto(private val geo: Geo, private val lugaresRepo: LugaresR
     fun guardarLugar(e: Extremo, nombre: String) {
         val l = _ui.value.lugar(e) ?: return
         val limpio = nombre.trim().ifEmpty { return }
-        scope.launch { lugaresRepo.guardar(limpio, l.lat, l.lon) }
+        scope.launch {
+            runCatching { lugaresRepo.guardar(limpio, l.lat, l.lon) }
+                .onFailure { _ui.update { it.copy(error = "No se pudo guardar «$limpio» en Mis lugares.") } }
+        }
         _ui.update {
             val guardado = l.copy(nombre = limpio, tipo = TipoLugar.GUARDADO)
             if (e == Extremo.DESDE) it.copy(desde = guardado, textoDesde = limpio) else it.copy(hasta = guardado, textoHasta = limpio)
@@ -149,7 +152,10 @@ class ControlPresupuesto(private val geo: Geo, private val lugaresRepo: LugaresR
     }
 
     fun borrarGuardado(nombre: String) {
-        scope.launch { lugaresRepo.borrar(nombre) }
+        scope.launch {
+            runCatching { lugaresRepo.borrar(nombre) }
+                .onFailure { _ui.update { it.copy(error = "No se pudo borrar «$nombre» de Mis lugares.") } }
+        }
     }
 
     fun invertir() {

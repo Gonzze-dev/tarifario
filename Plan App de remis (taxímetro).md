@@ -28,9 +28,9 @@ Cuatro pestañas abajo; la app abre en Taxímetro. Botones y números grandes en
 - En pantalla: total en grande, cuadras, tiempo de espera, tiempo total y precisión del GPS.
 - Aviso visible cuando la espera está contando, y aviso **Sin señal GPS** cuando se pierde la señal.
 - Espera manual: botón **ESPERA / SEGUIR**. Espera automática: arranca sola a los N segundos parado y se corta al moverse.
-- **TERMINAR**: mantener apretado 1,5 s. El botón se llena mientras se aprieta y vibra al completar; soltar antes no hace nada.
+- **TERMINAR**: mantener apretado 1,5 s. El botón se llena mientras se aprieta y vibra al completar; soltar antes no hace nada. Cuenta el tiempo con el reloj, no con una animación, así funciona igual con las animaciones del teléfono apagadas.
 - Sigue midiendo con la pantalla apagada (servicio con notificación fija que muestra el total). Con la app abierta, la pantalla no se apaga.
-- El viaje en curso se guarda cada pocos segundos. Si el sistema cierra la app o el celular se reinicia, al abrirla aparece **Continuar viaje** con lo medido hasta ese momento.
+- El viaje en curso se guarda cada pocos segundos. Si el sistema cierra la app, el servicio vuelve a arrancar solo y el viaje sigue sin tocar nada (lo andado mientras tanto se suma en línea recta). Si el celular se reinicia o el sistema no lo vuelve a arrancar, al abrir la app aparece **Continuar viaje** con lo medido hasta ese momento.
 - No necesita internet.
 - Al terminar: resumen (bandera, cuadras, espera, total), se guarda en el historial y aparece **Nuevo viaje**. Durante 30 s también aparece **Reanudar**, por si se terminó sin querer.
 
@@ -49,7 +49,7 @@ Cuatro pestañas abajo; la app abre en Taxímetro. Botones y números grandes en
 - Cada viaje guarda la tarifa con la que se cobró: si después se cambia la tarifa, los viajes viejos no se alteran.
 - Borrar un viaje o todos, con confirmación.
 - **Exportar** a un archivo CSV, para guardarlo o mandarlo por WhatsApp.
-- Se guarda en el teléfono y entra en la copia de seguridad de Google del celular, así que se puede recuperar si se reinstala la app.
+- Se guarda en el teléfono y entra en la copia de seguridad de Google del celular, así que se puede recuperar si se reinstala la app. El viaje en curso queda fuera de la copia, para que no aparezca un viaje viejo "sin terminar" al restaurar.
 
 ### 4. Configuración
 
@@ -113,7 +113,7 @@ Es un proyecto nativo de Android Studio en Kotlin, sin servidor ni claves pagas.
 | Permisos | Ubicación precisa, notificaciones (Android 13+), `FOREGROUND_SERVICE_LOCATION` (Android 14+), vibración, excepción de batería | Se piden la primera vez que se abre |
 | Tarifa y viaje en curso | DataStore | Guardado en el teléfono; el viaje en curso cada 5 s |
 | Historial | SQLite directo (`SQLiteOpenHelper`) | Guardado en el teléfono, con la tarifa de cada viaje. Sin Room: es una sola tabla y así no hace falta el procesador de anotaciones (KSP), que con AGP 9 / Kotlin 2.4 complica la compilación |
-| Respaldo | Copia de seguridad automática de Android + exportar CSV | Sin servidor propio |
+| Respaldo | Copia de seguridad automática de Android + exportar CSV | Sin servidor propio. Todo menos el viaje en curso. Si un archivo guardado se daña, se empieza de cero en lugar de cerrar la app |
 | Firma | Keystore propio en `C:\Users\Gonzalo\keystores\remis.jks`; contraseña en `Remis/keystore.properties` (fuera de Git) | Guardar copia de los dos archivos fuera de la PC (ver Riesgos) |
 | Tests | JUnit | Corren en la PC con `./gradlew test` |
 
@@ -137,6 +137,7 @@ Remis/
     calculo/Historial.kt     viaje guardado, totales del día y del mes, exportar a CSV (puro, testeable)
     datos/HistorialRepo.kt   SQLite: viajes guardados (con la tarifa usada)
     datos/LugaresRepo.kt     "Mis lugares" (puntos guardados con nombre)
+    datos/ArchivoDanado.kt   si un archivo guardado se daña, se empieza de cero
     red/Geo.kt               Nominatim y OSRM (análisis de respuestas testeable, límite 1/s, caché)
     red/ControlPresupuesto.kt estado de la pestaña Presupuesto (sobrevive al cambio de pestaña)
     ui/AppRemis.kt           pestañas y pedido de permisos
@@ -204,7 +205,8 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Varias búsquedas seguidas | Consultas espaciadas; las repetidas salen de la caché |
 | "Molinari 1865" sin el número en el mapa | Propone la calle Molinari (y Juan B. Molinari) para tocar la cuadra; descarta direcciones de otras calles |
 | Mis lugares guardados y leídos | Iguales; datos rotos no rompen la app |
-| Botón Terminar soltado a 1,2 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 1200 ms) |
+| Botón Terminar soltado a 1,2 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 1200 ms), también con las animaciones del teléfono apagadas (`settings put global animator_duration_scale 0`) |
+| El sistema cierra la app en pleno viaje | El servicio vuelve solo y el viaje sigue (se prueba en el celular matando el proceso con `run-as … kill -9`) |
 | Viaje en curso guardado en el teléfono y leído de nuevo | Igual, sin restos del anterior |
 
 ### 2. Simulación en tu Samsung (versión de prueba)
@@ -260,7 +262,14 @@ Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el 
      - Si se escribe calle y número y el número no está en el mapa, propone la calle ("No está el 1865 en el mapa: elegila y tocá la cuadra"); al elegirla el mapa se acerca a esa calle y el punto queda con el nombre escrito.
      - **Mis lugares**: cualquier punto se guarda con un nombre ("Casa", "Molinari 1865") y aparece primero al escribir. Se borran desde la lista al final de la pantalla.
      - Probado en tu Samsung con "Molinari 500" (no con tu número, para no mandarlo a un servicio externo).
-7. Prueba real en el auto con tu Samsung, ajuste del filtro, vuelta corta con el Motorola y después instalación en los celulares de tus viejos.
+7. Prueba real en el auto con tu Samsung, ajuste del filtro, vuelta corta con el Motorola y después instalación en los celulares de tus viejos. Las pruebas en la calle quedaron de lado por ahora (3/12).
+
+Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
+- **TERMINAR** con las animaciones del teléfono apagadas se cerraba apretando 300 ms. Ahora cuenta 1,5 s de reloj: probado con animaciones apagadas y normales (300 ms y 1,2 s no cierran; 1,8 s sí).
+- **La app cerrada por el sistema**: antes el taxímetro quedaba frenado hasta abrir la app. Ahora el servicio vuelve solo: con la app en segundo plano y el proceso matado, volvió en ~1 s, con permiso de ubicación y el GPS midiendo, y al abrir la app el viaje seguía en curso.
+- **Historial**: la actualización de la tabla está armada por pasos; si un cambio futuro se olvida su paso, falla en la versión de prueba en lugar de dejar de guardar viajes sin avisar.
+- **Archivos dañados** (tarifa, viaje en curso, Mis lugares): se empieza de cero en lugar de cerrar la app.
+- **Copia de seguridad** sin el viaje en curso.
 
 ### Instalación en los celulares de tus viejos
 
@@ -277,7 +286,7 @@ Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el 
 | Riesgo | Qué se hace |
 | --- | --- |
 | El GPS suma de más o de menos en calles con árboles o edificios | Ajustar el filtro con los registros de la prueba real |
-| El teléfono corta la app con la pantalla apagada | Excepción de batería, servicio en primer plano, aviso si se perdió señal y **Continuar viaje** al volver a abrir |
+| El teléfono corta la app con la pantalla apagada | Excepción de batería, servicio en primer plano que vuelve a arrancar solo, aviso si se perdió señal y **Continuar viaje** al volver a abrir |
 | El Motorola se comporta distinto que el Samsung de pruebas | Vuelta corta de prueba con el Motorola antes de entregar |
 | Se pierde el keystore (`remis.jks`) | No se podría actualizar sin desinstalar (y se perdería el historial). Guardar copia del archivo y sus contraseñas fuera de la PC |
 | Una dirección no tiene número cargado en OpenStreetMap (pasa con casi todas en Gualeguaychú) | La sugerencia propone la calle y se toca la cuadra en el mapa; las direcciones frecuentes se guardan en "Mis lugares" |
@@ -286,7 +295,7 @@ Primero va lo que se usa en el auto: taxímetro y tarifa. El mapa queda para el 
 
 ## Pendientes (paso 7 y después)
 
-Estado al 30/11/2026: pasos 1 a 6 hechos y probados en tu Samsung. Falta todo lo que es en la calle.
+Estado al 3/12/2026: pasos 1 a 6 hechos y probados en tu Samsung, más los arreglos del repaso. Las pruebas en la calle (1 a 3) quedaron de lado por ahora.
 
 1. **Vuelta real en el auto con tu Samsung** (la hacés vos, con "Remis (prueba)" y **INICIAR**, no "Simular viaje"):
    - Recorrido conocido; anotar dónde empezó y terminó y las cuadras contadas a mano.

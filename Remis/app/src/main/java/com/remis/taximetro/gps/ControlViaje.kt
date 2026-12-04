@@ -88,6 +88,7 @@ class ControlViaje(
             val tarifa = tarifaRepo.tarifa.first()
             val nuevo = Taximetro(tarifa, reloj())
             taxi = nuevo
+            errorGps = false
             Prueba.viajeIniciado(app, nuevo.inicioMs)
             _ui.update { it.copy(pendiente = null) }
             arrancarServicio()
@@ -100,11 +101,32 @@ class ControlViaje(
         val guardado = _ui.value.pendiente ?: return
         if (taxi != null) return
         taxi = Taximetro.restaurar(guardado.instantanea)
+        errorGps = false
         Prueba.viajeIniciado(app, guardado.instantanea.inicioMs)
         _ui.update { it.copy(pendiente = null) }
         arrancarServicio()
         publicar()
         guardar()
+    }
+
+    /**
+     * El sistema cerró la app en pleno viaje y volvió a arrancar el servicio: el viaje guardado sigue solo,
+     * sin esperar a que alguien abra la app. Lo andado mientras tanto se suma en línea recta con la próxima lectura.
+     * Devuelve si hay un viaje en curso para medir.
+     */
+    suspend fun seguirTrasReinicio(): Boolean {
+        taxi?.let { return it.fase == Fase.EN_CURSO }
+        val guardado = viajeRepo.leer()
+        taxi?.let { return it.fase == Fase.EN_CURSO }
+        if (guardado == null || guardado.instantanea.fase != Fase.EN_CURSO) return false
+        taxi = Taximetro.restaurar(guardado.instantanea)
+        errorGps = false
+        Log.i("Remis", "Viaje retomado solo tras un cierre de la app")
+        Prueba.viajeIniciado(app, guardado.instantanea.inicioMs)
+        _ui.update { it.copy(pendiente = null) }
+        publicar()
+        guardar()
+        return true
     }
 
     /** El viaje que quedó cortado se da por terminado donde se guardó por última vez, y va al historial. */
