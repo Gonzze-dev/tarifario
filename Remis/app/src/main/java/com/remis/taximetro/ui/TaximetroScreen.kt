@@ -64,14 +64,12 @@ import com.remis.taximetro.datos.ViajeGuardado
 import com.remis.taximetro.gps.ControlViaje
 import com.remis.taximetro.gps.UiViaje
 import com.remis.taximetro.prueba.Prueba
-import com.remis.taximetro.red.ControlActualizacion
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 @Composable
 fun TaximetroScreen(
     control: ControlViaje,
-    actualizacion: ControlActualizacion,
     permisos: EstadoPermisos,
     onPedirPermisos: () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,7 +80,6 @@ fun TaximetroScreen(
     when {
         estado == null || t == null -> PantallaInicio(
             ui = ui,
-            actualizacion = actualizacion,
             permisos = permisos,
             onIniciar = control::iniciar,
             onContinuar = control::continuarPendiente,
@@ -116,7 +113,6 @@ fun TaximetroScreen(
 @Composable
 private fun PantallaInicio(
     ui: UiViaje,
-    actualizacion: ControlActualizacion,
     permisos: EstadoPermisos,
     onIniciar: () -> Unit,
     onContinuar: () -> Unit,
@@ -135,9 +131,6 @@ private fun PantallaInicio(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Taxímetro", style = MaterialTheme.typography.headlineMedium)
-
-            // Solo acá, sin viaje en curso: al instalar, Android cierra la app.
-            TarjetaActualizacion(actualizacion)
 
             ui.pendiente?.let { TarjetaPendiente(it, onContinuar, onTerminarPendiente, onDescartar) }
 

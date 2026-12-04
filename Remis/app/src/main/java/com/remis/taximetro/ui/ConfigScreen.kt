@@ -38,6 +38,7 @@ import com.remis.taximetro.calculo.Tarifa
 import com.remis.taximetro.datos.AjustesRepo
 import com.remis.taximetro.datos.ModoTema
 import com.remis.taximetro.datos.TarifaRepo
+import com.remis.taximetro.red.ControlActualizacion
 import kotlinx.coroutines.launch
 
 /** Cambios en la tarifa que todavía no se guardaron. [nueva] es null si hay campos con error. */
@@ -47,6 +48,7 @@ data class CambiosTarifa(val nueva: Tarifa?)
 fun ConfigScreen(
     repo: TarifaRepo,
     ajustes: AjustesRepo,
+    actualizacion: ControlActualizacion,
     onCambiosSinGuardar: (CambiosTarifa?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -70,6 +72,7 @@ fun ConfigScreen(
             modifier = modifier,
         ) {
             tema?.let { actual -> SeccionTema(actual, onElegir = { scope.launch { ajustes.guardarTema(it) } }) }
+            SeccionActualizacion(actualizacion)
         }
     }
 }

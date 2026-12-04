@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,12 +24,21 @@ sealed interface EstadoActualizacion {
     /** Al día, todavía buscando o sin internet: no se muestra nada. */
     data object AlDia : EstadoActualizacion
 
-    /** Hay una versión nueva para instalar. [aviso]: qué pasó la última vez que se intentó. */
-    data class Disponible(val version: VersionPublicada, val aviso: String? = null) : EstadoActualizacion
+    /**
+     * Hay una versión nueva para instalar. [aviso]: qué pasó la última vez que se intentó (o qué falta hacer).
+     * [preguntar]: mostrar el popup que pregunta si se quiere actualizar.
+     */
+    data class Disponible(
+        val version: VersionPublicada,
+        val aviso: String? = null,
+        val preguntar: Boolean = true,
+    ) : EstadoActualizacion
 
     /** [porcentaje] es null si el servidor no dice el tamaño. */
     data class Descargando(val version: VersionPublicada, val porcentaje: Int?) : EstadoActualizacion
 }
+
+enum class ResultadoBusqueda { NUEVA, AL_DIA, SIN_CONEXION }
 
 /**
  * Busca en GitHub si hay una versión nueva y, si se toca Actualizar, la baja y abre el instalador de Android,
@@ -37,8 +47,9 @@ sealed interface EstadoActualizacion {
  */
 class ControlActualizacion(
     private val app: Context,
-    private val versionInstalada: String,
-    private val activa: Boolean,
+    val versionInstalada: String,
+    /** False en la versión de prueba. */
+    val activa: Boolean,
     private val viajeEnCurso: () -> Boolean,
     private val reloj: () -> Long = System::currentTimeMillis,
 ) {
@@ -47,6 +58,8 @@ class ControlActualizacion(
     private val carpeta get() = File(app.cacheDir, "actualizacion")
     private var ultimaBusquedaMs: Long? = null
     private var busqueda: Job? = null
+    /** Se fue a los ajustes de Android a dar el permiso de instalar; al volver, sigue sola. */
+    private var esperandoPermiso = false
 
     private val _estado = MutableStateFlow<EstadoActualizacion>(EstadoActualizacion.AlDia)
     val estado: StateFlow<EstadoActualizacion> = _estado.asStateFlow()
@@ -57,25 +70,80 @@ class ControlActualizacion(
         val ahora = reloj()
         ultimaBusquedaMs?.let { if (ahora - it < HORAS_ENTRE_BUSQUEDAS * 3_600_000L) return }
         ultimaBusquedaMs = ahora
-        busqueda = scope.launch {
-            val publicada = runCatching { leerUltimaVersion(bajarTexto(URL_ULTIMA_VERSION)) }
-                .onFailure { Log.i("Remis", "No se pudo buscar una versión nueva: ${it.message}") }
-                .getOrNull()
-            if (publicada != null && esMasNueva(publicada.version, versionInstalada)) {
-                _estado.value = EstadoActualizacion.Disponible(publicada)
-            } else {
-                // Al día: se borra el APK que haya quedado de una actualización anterior.
-                withContext(Dispatchers.IO) { carpeta.deleteRecursively() }
-            }
+        busqueda = scope.launch { consultar() }
+    }
+
+    /** El botón de Configuración: busca ya, sin esperar las horas entre búsquedas. */
+    suspend fun buscarAhora(): ResultadoBusqueda {
+        if (!activa) return ResultadoBusqueda.AL_DIA
+        busqueda?.join()
+        if (_estado.value != EstadoActualizacion.AlDia) return ResultadoBusqueda.NUEVA
+        ultimaBusquedaMs = reloj()
+        return consultar()
+    }
+
+    private suspend fun consultar(): ResultadoBusqueda {
+        val publicada = try {
+            leerUltimaVersion(bajarTexto(URL_ULTIMA_VERSION))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.i("Remis", "No se pudo buscar una versión nueva: ${e.message}")
+            return ResultadoBusqueda.SIN_CONEXION
+        }
+        if (publicada != null && esMasNueva(publicada.version, versionInstalada)) {
+            if (_estado.value == EstadoActualizacion.AlDia) _estado.value = EstadoActualizacion.Disponible(publicada)
+            return ResultadoBusqueda.NUEVA
+        }
+        // Al día: se borra el APK que haya quedado de una actualización anterior.
+        withContext(Dispatchers.IO) { carpeta.deleteRecursively() }
+        return ResultadoBusqueda.AL_DIA
+    }
+
+    /** Al abrir la app: si hay una versión nueva que se dejó para más tarde, se vuelve a preguntar. */
+    fun alAbrir() {
+        val e = _estado.value as? EstadoActualizacion.Disponible ?: return
+        _estado.value = e.copy(preguntar = true)
+    }
+
+    /** "Más tarde" en el popup. */
+    fun posponer() {
+        val e = _estado.value as? EstadoActualizacion.Disponible ?: return
+        esperandoPermiso = false
+        _estado.value = e.copy(aviso = null, preguntar = false)
+    }
+
+    /**
+     * "Actualizar": baja e instala. Si Android todavía no dio permiso para instalar, llama a [pedirPermiso]
+     * (abre los ajustes de Android) y sigue sola al volver a la app ([alVolverALaApp]).
+     */
+    fun actualizar(pedirPermiso: () -> Unit) {
+        val e = _estado.value as? EstadoActualizacion.Disponible ?: return
+        if (puedeInstalar()) {
+            bajarEInstalar()
+        } else {
+            esperandoPermiso = true
+            _estado.value = e.copy(
+                aviso = "Android pide permiso una sola vez: activá «Permitir desde esta fuente» y volvé a la app.",
+                preguntar = true,
+            )
+            pedirPermiso()
+        }
+    }
+
+    fun alVolverALaApp() {
+        if (esperandoPermiso && puedeInstalar()) {
+            esperandoPermiso = false
+            bajarEInstalar()
         }
     }
 
     /** Android pide una sola vez permiso para que la app instale su versión nueva (desde Android 8). */
-    fun puedeInstalar(): Boolean =
+    private fun puedeInstalar(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || app.packageManager.canRequestPackageInstalls()
 
     /** Baja el APK (si no estaba bajado) y abre el instalador de Android. */
-    fun bajarEInstalar() {
+    private fun bajarEInstalar() {
         val version = (_estado.value as? EstadoActualizacion.Disponible)?.version ?: return
         _estado.value = EstadoActualizacion.Descargando(version, null)
         scope.launch {
@@ -87,13 +155,14 @@ class ControlActualizacion(
                     version,
                     aviso = "No se pudo bajar la versión nueva. Revisá la conexión y probá de nuevo.",
                 )
+                // El popup no sale durante el viaje: aparece al terminarlo.
                 viajeEnCurso() -> EstadoActualizacion.Disponible(
                     version,
-                    aviso = "Ya se bajó. Para instalarla, tocá Actualizar cuando no haya un viaje en curso.",
+                    aviso = "Ya se bajó. ¿La instalamos ahora?",
                 )
-                // Si en el instalador se toca Cancelar, se puede volver a intentar.
+                // Si en el instalador se toca Cancelar, queda el botón de Configuración (o al volver a abrir la app).
                 else -> runCatching { abrirInstalador(archivo) }.fold(
-                    onSuccess = { EstadoActualizacion.Disponible(version) },
+                    onSuccess = { EstadoActualizacion.Disponible(version, preguntar = false) },
                     onFailure = { EstadoActualizacion.Disponible(version, aviso = "No se pudo abrir el instalador de Android.") },
                 )
             }

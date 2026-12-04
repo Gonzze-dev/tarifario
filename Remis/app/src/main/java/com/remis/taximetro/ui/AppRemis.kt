@@ -84,12 +84,22 @@ fun AppRemis(
     }
 
     // Permisos: se vuelven a leer al volver a la app (por si los cambiaron desde Ajustes del teléfono).
-    // También se busca si hay una versión nueva (cada tantas horas; sin internet no pasa nada).
+    // También se busca si hay una versión nueva (cada tantas horas; sin internet no pasa nada), y si se volvió
+    // de dar el permiso para instalarla, sigue sola.
     var permisos by remember { mutableStateOf(Sistema.leerPermisos(context)) }
     LifecycleResumeEffect(Unit) {
         permisos = Sistema.leerPermisos(context)
         actualizacion.buscar()
+        actualizacion.alVolverALaApp()
         onPauseOrDispose { }
+    }
+    // Al abrir la app, una versión nueva que se dejó para más tarde se vuelve a ofrecer.
+    var abierta by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!abierta) {
+            abierta = true
+            actualizacion.alAbrir()
+        }
     }
     val pedirPermisos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permisos = Sistema.leerPermisos(context)
@@ -120,7 +130,6 @@ fun AppRemis(
         when (pestana) {
             Pestana.TAXIMETRO -> TaximetroScreen(
                 control = control,
-                actualizacion = actualizacion,
                 permisos = permisos,
                 onPedirPermisos = { pedirPermisos.launch(Sistema.permisosNecesarios()) },
                 modifier = modifier,
@@ -130,11 +139,14 @@ fun AppRemis(
             Pestana.AJUSTES -> ConfigScreen(
                 repo = tarifaRepo,
                 ajustes = ajustesRepo,
+                actualizacion = actualizacion,
                 onCambiosSinGuardar = { cambiosTarifa = it },
                 modifier = modifier,
             )
         }
     }
+
+    DialogoActualizacion(actualizacion, viajeEnCurso = ui.enCurso)
 
     destinoPendiente?.let { destino ->
         val nueva = cambiosTarifa?.nueva

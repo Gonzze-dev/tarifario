@@ -66,6 +66,7 @@ Aspecto: tema claro u oscuro, igual que el celular salvo que se elija otro en Co
 - Si se cambia de pestaña (o se toca Atrás) con la tarifa cambiada y sin guardar, pregunta: **Guardar / Volver / No guardar** (con campos en rojo: **Corregir / No guardar**). Atrás, desde cualquier pestaña, vuelve a Taxímetro.
 - La tarifa nueva vale para los viajes que se inician después de guardarla; el viaje en curso sigue con la suya.
 - **Tema**: igual que el celular (por defecto), claro u oscuro. Se aplica al elegirlo, sin el botón de guardar, y se guarda aparte de la tarifa.
+- **Actualizaciones**: versión instalada y **Buscar actualización** (si hay una nueva, la baja e instala de una).
 - Botón para quitar la app de la optimización de batería (lleva a la pantalla correcta en Samsung y en Motorola).
 
 ## Cálculo de la tarifa
@@ -147,6 +148,7 @@ Remis/
     datos/AjustesRepo.kt     preferencias que no son la tarifa (el tema)
     red/Actualizacion.kt     versión publicada en GitHub y comparación de versiones
     red/ControlActualizacion.kt  buscar, bajar e instalar la versión nueva
+    ui/ActualizacionUi.kt    popup de versión nueva y sección Actualizaciones de Configuración
     red/Geo.kt               Nominatim y OSRM (análisis de respuestas testeable, límite 1/s, caché)
     red/ControlPresupuesto.kt estado de la pestaña Presupuesto (sobrevive al cambio de pestaña)
     ui/AppRemis.kt           pestañas y pedido de permisos
@@ -286,7 +288,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 - Pantalla del viaje (3/12): sin el cartel "ESPERA CONTANDO" (ahora se pone verde la tarjeta), sin la línea de precisión del GPS ni la ayuda de TERMINAR, ESPERA y TERMINAR en fila, y **Salir sin guardar**.
 - Configuración (3/12): se sacó el ejemplo "10 cuadras + 8 min de espera".
 - Tema oscuro (3/12), elegible en Configuración (por defecto, igual que el celular). INICIAR se mantiene apretado 0,3 s y se llena de verde; TERMINAR pasó de rojo a negro (gris en el oscuro).
-- Versión 1.0 publicada en GitHub Releases (3/12). 1.1: valores por defecto de la tarifa nuevos. Los tests usan una tarifa fija (`TARIFA_DE_PRUEBA`) para no depender de esos valores.
+- Versión 1.0 publicada en GitHub Releases (3/12). 1.1: valores por defecto de la tarifa nuevos. Los tests usan una tarifa fija (`TARIFA_DE_PRUEBA`) para no depender de esos valores. 1.2: el aviso de versión nueva pasa a ser un popup al abrir la app, y Configuración tiene Buscar actualización.
 
 ### Instalación en los celulares de tus viejos
 
@@ -294,7 +296,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 - **Publicar una versión nueva**: subir `versionCode` y `versionName` en `Remis/app/build.gradle.kts`, escribir las novedades en `Remis/novedades/<versión>.md`, commitear y subir la etiqueta (`git tag v1.1 && git push origin v1.1`). GitHub Actions (`.github/workflows/publicar.yml`) corre los tests, arma el APK firmado, revisa que la firma sea la de `remis.jks` y crea la versión con `Remis.apk` adjunto. La llave y sus contraseñas están en los secretos del repositorio (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`); GitHub no deja volver a leerlos, así que la copia de `remis.jks` fuera de la PC sigue haciendo falta.
 - Para armarla a mano en la PC: `./gradlew assembleRelease` dentro de `Remis/` (firma con `keystore.properties`).
 - **Primera instalación**: abrir el enlace desde el celular, abrir el APK y, si Android lo pide, activar "Permitir desde esta fuente".
-- **Actualizaciones**: la app busca en GitHub si hay una versión nueva al abrirse (como mucho cada 6 horas; sin internet no pasa nada). Si hay, aparece un aviso en la pantalla de inicio del taxímetro (solo sin viaje en curso) con **Actualizar**: la baja, la primera vez lleva a dar el permiso "Permitir desde esta fuente" a Remis, y abre el instalador de Android, que pregunta antes de instalar. Si se arranca un viaje mientras baja, no abre el instalador hasta que no haya viaje. La versión de prueba no busca actualizaciones.
+- **Actualizaciones**: la app busca en GitHub si hay una versión nueva al abrirse (como mucho cada 6 horas; sin internet no pasa nada). Si hay, sale un **popup** "Hay una versión nueva" con **Actualizar** y **Más tarde** (nunca durante un viaje; si se eligió Más tarde, vuelve a preguntar la próxima vez que se abre la app). Actualizar la baja (el avance se ve en el popup), la primera vez lleva a dar el permiso "Permitir desde esta fuente" a Remis y sigue sola al volver, y abre el instalador de Android, que pregunta antes de instalar. Si se arranca un viaje mientras baja, no abre el instalador hasta terminarlo. En **Configuración > Actualizaciones** está la versión instalada y **Buscar actualización**, que busca en el momento y, si hay una nueva, actualiza de una. La versión de prueba no se actualiza así.
 - Primera vez que se abre: permitir **ubicación precisa** (no la aproximada) y **notificaciones**.
 - **Samsung**: Ajustes > Batería > Límites de uso en segundo plano, y poner Remis en "Apps que nunca se suspenden". La app tiene un botón que lleva ahí.
 - **Motorola**: Ajustes > Batería > Uso de la app > Sin restricciones (en algunos modelos: Ajustes > Apps > Remis > Batería > Sin restricciones).
