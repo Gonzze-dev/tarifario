@@ -12,7 +12,7 @@ Decisiones tomadas:
 - Una cuadra se cobra recién cuando se completa (a los 100 m, 200 m…).
 - Espera configurable: manual con botón o automática al quedar parado, con minutos gratis y cobro por bloques de tamaño configurable.
 - Una sola tarifa, igual a toda hora y todos los días (sin nocturna ni recargos); solo cambia si se edita en Configuración. Redondeo opcional.
-- Terminar el viaje exige mantener apretado el botón 1,5 s, y por 30 s se puede reanudar.
+- Terminar el viaje exige mantener apretado el botón 0,7 s, y por 30 s se puede reanudar.
 - Si la app se cierra o el celular se reinicia en pleno viaje, se puede continuar sin perder lo medido.
 - Historial de viajes con totales del día y del mes; cada viaje guarda la tarifa con la que se cobró.
 - Celulares de uso: **Samsung** (mamá) y **Motorola** (padrastro).
@@ -28,7 +28,7 @@ Cuatro pestañas abajo; la app abre en Taxímetro. Botones y números grandes en
 - En pantalla: total en grande, cuadras, tiempo de espera, tiempo total y precisión del GPS.
 - Aviso visible cuando la espera está contando, y aviso **Sin señal GPS** cuando se pierde la señal.
 - Espera manual: botón **ESPERA / SEGUIR**. Espera automática: arranca sola a los N segundos parado y se corta al moverse.
-- **TERMINAR**: mantener apretado 1,5 s. El botón se llena mientras se aprieta y vibra al completar; soltar antes no hace nada. Cuenta el tiempo con el reloj, no con una animación, así funciona igual con las animaciones del teléfono apagadas.
+- **TERMINAR**: mantener apretado 0,7 s. El botón se llena mientras se aprieta y vibra al completar; soltar antes no hace nada. Cuenta el tiempo con el reloj, no con una animación, así funciona igual con las animaciones del teléfono apagadas.
 - Sigue midiendo con la pantalla apagada (servicio con notificación fija que muestra el total). Con la app abierta, la pantalla no se apaga.
 - El viaje en curso se guarda cada pocos segundos. Si el sistema cierra la app, el servicio vuelve a arrancar solo y el viaje sigue sin tocar nada (lo andado mientras tanto se suma en línea recta). Si el celular se reinicia o el sistema no lo vuelve a arrancar, al abrir la app aparece **Continuar viaje** con lo medido hasta ese momento.
 - No necesita internet.
@@ -146,7 +146,7 @@ Remis/
     ui/Formato.kt            "$ 2.600", "8:20"
     ui/tema/Tema.kt          colores y letra grande
     ui/TaximetroScreen.kt
-    ui/BotonMantener.kt      botón de 1,5 s con progreso y vibración
+    ui/BotonMantener.kt      botón de 0,7 s con progreso y vibración
     ui/PresupuestoScreen.kt
     ui/HistorialScreen.kt    lista por día, totales, detalle, borrar y compartir el CSV
     ui/ConfigScreen.kt
@@ -205,7 +205,7 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Varias búsquedas seguidas | Consultas espaciadas; las repetidas salen de la caché |
 | "Molinari 1865" sin el número en el mapa | Propone la calle Molinari (y Juan B. Molinari) para tocar la cuadra; descarta direcciones de otras calles |
 | Mis lugares guardados y leídos | Iguales; datos rotos no rompen la app |
-| Botón Terminar soltado a 1,2 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 1200 ms), también con las animaciones del teléfono apagadas (`settings put global animator_duration_scale 0`) |
+| Botón Terminar soltado a 0,4 s | El viaje sigue (es un gesto: se prueba en el celular, con `adb shell input swipe` de 400 ms), también con las animaciones del teléfono apagadas (`settings put global animator_duration_scale 0`) |
 | El sistema cierra la app en pleno viaje | El servicio vuelve solo y el viaje sigue (se prueba en el celular matando el proceso con `run-as … kill -9`) |
 | Viaje en curso guardado en el teléfono y leído de nuevo | Igual, sin restos del anterior |
 
@@ -270,6 +270,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 - **Historial**: la actualización de la tabla está armada por pasos; si un cambio futuro se olvida su paso, falla en la versión de prueba en lugar de dejar de guardar viajes sin avisar.
 - **Archivos dañados** (tarifa, viaje en curso, Mis lugares): se empieza de cero en lugar de cerrar la app.
 - **Copia de seguridad** sin el viaje en curso.
+- Después, a pedido tuyo: TERMINAR pasó de 1,5 s a **0,7 s** (probado: 400 ms no cierra, 1 s sí, con animaciones normales y apagadas) y se sacó el resumen de la tarifa de la pantalla de inicio del taxímetro.
 
 ### Instalación en los celulares de tus viejos
 

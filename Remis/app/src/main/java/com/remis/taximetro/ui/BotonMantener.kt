@@ -41,7 +41,7 @@ fun BotonMantener(
     texto: String,
     onCompletar: () -> Unit,
     modifier: Modifier = Modifier,
-    duracionMs: Int = 1500,
+    duracionMs: Int = 700,
     colorFondo: Color = MaterialTheme.colorScheme.errorContainer,
     colorTexto: Color = MaterialTheme.colorScheme.onErrorContainer,
 ) {

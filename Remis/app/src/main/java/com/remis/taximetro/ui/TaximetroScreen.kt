@@ -47,7 +47,6 @@ import kotlin.math.roundToInt
 @Composable
 fun TaximetroScreen(
     control: ControlViaje,
-    tarifa: Tarifa?,
     permisos: EstadoPermisos,
     onPedirPermisos: () -> Unit,
     modifier: Modifier = Modifier,
@@ -59,7 +58,6 @@ fun TaximetroScreen(
         estado == null || t == null -> PantallaInicio(
             control = control,
             ui = ui,
-            tarifa = tarifa,
             permisos = permisos,
             onIniciar = control::iniciar,
             onContinuar = control::continuarPendiente,
@@ -93,7 +91,6 @@ fun TaximetroScreen(
 private fun PantallaInicio(
     control: ControlViaje,
     ui: UiViaje,
-    tarifa: Tarifa?,
     permisos: EstadoPermisos,
     onIniciar: () -> Unit,
     onContinuar: () -> Unit,
@@ -128,8 +125,6 @@ private fun PantallaInicio(
             !permisos.ubicacionPrecisa -> Aviso("Para iniciar hace falta el permiso de ubicación precisa.")
         }
         Prueba.BotonesInicio(control, habilitado = puedeIniciar)
-
-        tarifa?.let { ResumenTarifa(it) }
     }
 }
 
@@ -168,20 +163,6 @@ private fun TarjetaPendiente(
             }
         }
     }
-}
-
-@Composable
-private fun ResumenTarifa(t: Tarifa) {
-    val espera = when (t.modoEspera) {
-        ModoEspera.MANUAL -> "manual"
-        ModoEspera.AUTOMATICA -> "automática a los ${t.segundosParado} s"
-    }
-    Text(
-        "Tarifa: bandera ${pesos(t.bandera)} · cuadra ${pesos(t.precioCuadra)} · " +
-            "espera ${pesos(t.precioBloque)} cada ${t.minutosPorBloque} min (${t.minutosGratis} gratis, $espera)",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 // --- En viaje ---

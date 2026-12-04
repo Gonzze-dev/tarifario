@@ -113,7 +113,6 @@ fun AppRemis(
         when (pestana) {
             Pestana.TAXIMETRO -> TaximetroScreen(
                 control = control,
-                tarifa = tarifa,
                 permisos = permisos,
                 onPedirPermisos = { pedirPermisos.launch(Sistema.permisosNecesarios()) },
                 modifier = modifier,
