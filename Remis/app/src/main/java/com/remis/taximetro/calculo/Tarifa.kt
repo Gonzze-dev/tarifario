@@ -21,15 +21,18 @@ enum class Redondeo(val multiplo: Long) {
  * Los valores por defecto son los de prueba del plan; cada uno pone los suyos en Configuración.
  */
 data class Tarifa(
-    // Valores con los que arranca la app hasta que se guarde otra tarifa en Configuración (3/12/2026).
+    // Valores con los que arranca la app hasta que se guarde otra tarifa en Configuración (3/12/2026;
+    // metros por cuadra pasó de 75 a 96 el 10/12/2026).
     val bandera: Long = 800,
     val precioCuadra: Long = 200,
-    val metrosPorCuadra: Int = 75,
+    val metrosPorCuadra: Int = 96,
     val minutosGratis: Int = 6,
     val minutosPorBloque: Int = 1,
     val precioBloque: Long = 180,
     val modoEspera: ModoEspera = ModoEspera.MANUAL,
     val segundosParado: Int = 30,
+    /** Con espera manual: la espera se corta sola cuando el auto vuelve a andar, sin tocar SEGUIR. */
+    val cortarEsperaAlAndar: Boolean = true,
     val redondeo: Redondeo = Redondeo.EXACTO,
 ) {
     init {

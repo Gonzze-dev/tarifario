@@ -3,6 +3,7 @@ package com.remis.taximetro.datos
 import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -41,6 +42,7 @@ internal object ClavesTarifa {
     val PRECIO_BLOQUE = longPreferencesKey("precio_bloque")
     val MODO_ESPERA = stringPreferencesKey("modo_espera")
     val SEGUNDOS_PARADO = intPreferencesKey("segundos_parado")
+    val CORTAR_ESPERA_AL_ANDAR = booleanPreferencesKey("cortar_espera_al_andar")
     val REDONDEO = stringPreferencesKey("redondeo")
 }
 
@@ -57,6 +59,7 @@ internal fun Preferences.aTarifa(): Tarifa {
         modoEspera = this[ClavesTarifa.MODO_ESPERA]
             ?.let { nombre -> ModoEspera.entries.firstOrNull { it.name == nombre } } ?: d.modoEspera,
         segundosParado = this[ClavesTarifa.SEGUNDOS_PARADO]?.takeIf { it > 0 } ?: d.segundosParado,
+        cortarEsperaAlAndar = this[ClavesTarifa.CORTAR_ESPERA_AL_ANDAR] ?: d.cortarEsperaAlAndar,
         redondeo = this[ClavesTarifa.REDONDEO]
             ?.let { nombre -> Redondeo.entries.firstOrNull { it.name == nombre } } ?: d.redondeo,
     )
@@ -71,5 +74,6 @@ internal fun MutablePreferences.escribir(t: Tarifa) {
     this[ClavesTarifa.PRECIO_BLOQUE] = t.precioBloque
     this[ClavesTarifa.MODO_ESPERA] = t.modoEspera.name
     this[ClavesTarifa.SEGUNDOS_PARADO] = t.segundosParado
+    this[ClavesTarifa.CORTAR_ESPERA_AL_ANDAR] = t.cortarEsperaAlAndar
     this[ClavesTarifa.REDONDEO] = t.redondeo.name
 }

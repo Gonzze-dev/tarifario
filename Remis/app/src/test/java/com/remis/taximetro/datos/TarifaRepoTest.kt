@@ -12,6 +12,15 @@ class TarifaRepoTest {
     @Test fun `sin nada guardado se usa la tarifa por defecto`() =
         assertEquals(Tarifa(), mutablePreferencesOf().aTarifa())
 
+    @Test fun `una tarifa guardada antes de la opcion de cortar la espera la trae activada`() {
+        val prefs = mutablePreferencesOf()
+        prefs.escribir(Tarifa(metrosPorCuadra = 80))
+        prefs.remove(ClavesTarifa.CORTAR_ESPERA_AL_ANDAR)
+        val leida = prefs.aTarifa()
+        assertEquals(true, leida.cortarEsperaAlAndar)
+        assertEquals(80, leida.metrosPorCuadra)
+    }
+
     @Test fun `lo que se guarda se lee igual`() {
         val tarifa = Tarifa(
             bandera = 1850,
@@ -22,6 +31,7 @@ class TarifaRepoTest {
             precioBloque = 700,
             modoEspera = ModoEspera.AUTOMATICA,
             segundosParado = 45,
+            cortarEsperaAlAndar = false,
             redondeo = Redondeo.A_50,
         )
         val prefs = mutablePreferencesOf()

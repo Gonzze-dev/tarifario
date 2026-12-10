@@ -220,6 +220,63 @@ class TaximetroTest {
         assertFalse(viaje(r, manual).estado(r.t).esperando)
     }
 
+    @Test fun `espera manual se corta sola al volver a andar`() {
+        val r = Recorrido().inicio().manejar(100.0)
+        val taxi = viaje(r)
+        val n = r.puntos.size
+        val desde = r.t
+        assertTrue(taxi.alternarEspera(desde))
+        r.parar(60).manejar(100.0)
+        taxi.alimentar(r, desdeIndice = n)
+        val e = taxi.estado(r.t)
+        assertFalse(e.esperando)
+        // A 36 km/h el primer tramo que suma llega a los 2 s de arrancar (20 m, más que el umbral de 15 m).
+        assertEquals(62, e.segundosEspera)
+        assertEquals(200.0, e.metros, 10.0)
+    }
+
+    @Test fun `con la opcion apagada la espera manual sigue hasta tocar SEGUIR`() {
+        val r = Recorrido().inicio().manejar(100.0)
+        val taxi = viaje(r, manual.copy(cortarEsperaAlAndar = false))
+        val n = r.puntos.size
+        val desde = r.t
+        taxi.alternarEspera(desde)
+        r.parar(60).manejar(100.0)
+        taxi.alimentar(r, desdeIndice = n)
+        val e = taxi.estado(r.t)
+        assertTrue(e.esperando)
+        assertEquals((r.t - desde) / 1000, e.segundosEspera)
+    }
+
+    @Test fun `apretar ESPERA terminando de frenar no la corta`() {
+        val r = Recorrido().inicio().manejar(100.0)
+        val taxi = viaje(r)
+        val n = r.puntos.size
+        val desde = r.t
+        taxi.alternarEspera(desde)
+        // Rueda 20 m a 10 km/h (8 s) y se queda quieto: un tramo suma, pero cae dentro de la gracia de 10 s.
+        r.manejar(20.0, kmh = 10.0).parar(60)
+        taxi.alimentar(r, desdeIndice = n)
+        val e = taxi.estado(r.t)
+        assertTrue(e.esperando)
+        assertTrue("sumó lo que rodó", e.metros > 105.0)
+        assertEquals((r.t - desde) / 1000, e.segundosEspera)
+    }
+
+    @Test fun `espera manual con el auto quieto no se corta si la senal vuelve corrida`() {
+        // Sin señal un minuto y vuelve 40 m más allá con el GPS diciendo "parado": se suman los metros
+        // (pudo haberse movido en el corte), pero no hay nada que diga que siguió el viaje.
+        val r = Recorrido().inicio().manejar(100.0)
+        val taxi = viaje(r)
+        val n = r.puntos.size
+        taxi.alternarEspera(r.t)
+        r.parar(20).sinSenal(60, avanzaM = 40.0).parar(5)
+        taxi.alimentar(r, desdeIndice = n)
+        val e = taxi.estado(r.t)
+        assertTrue(e.esperando)
+        assertEquals(140.0, e.metros, 5.0)
+    }
+
     @Test fun `con espera automatica el boton manual no hace nada`() {
         val taxi = Taximetro(automatica, T0)
         assertFalse(taxi.alternarEspera(T0 + 1000))

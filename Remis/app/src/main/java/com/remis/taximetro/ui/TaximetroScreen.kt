@@ -1,6 +1,15 @@
 package com.remis.taximetro.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,11 +54,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
@@ -273,13 +286,7 @@ private fun PantallaEnCurso(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text("TOTAL", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            pesos(estado.desglose.total),
-                            fontSize = 72.sp,
-                            lineHeight = 80.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
+                        TotalAnimado(estado.desglose.total)
                     }
                 }
 
@@ -338,6 +345,54 @@ private fun PantallaEnCurso(
         )
     }
 }
+
+/** Un carácter del total y el total al que pertenece, para saber si el cambio fue para arriba. */
+private data class CeldaTotal(val caracter: Char, val total: Long)
+
+/**
+ * El total en grande. Cuando sube, los dígitos que cambian ruedan hacia arriba, como un cuentakilómetros.
+ * Los dígitos se ubican desde la derecha: al pasar de 9.950 a 10.000 las unidades siguen siendo unidades.
+ */
+@Composable
+private fun TotalAnimado(total: Long) {
+    val texto = pesos(total)
+    // Dígitos del mismo ancho, así el número no baila mientras rueda.
+    val estilo = LocalTextStyle.current.copy(
+        fontSize = 72.sp,
+        lineHeight = 80.sp,
+        fontWeight = FontWeight.Bold,
+        fontFeatureSettings = "tnum",
+    )
+    val digitos = miles(total)
+    Row(Modifier.clearAndSetSemantics { contentDescription = texto }) {
+        Text("$ ", style = estilo, maxLines = 1)
+        digitos.forEachIndexed { i, caracter ->
+            key(digitos.length - 1 - i) {
+                AnimatedContent(
+                    targetState = CeldaTotal(caracter, total),
+                    // El dígito rueda dentro de su renglón: no se sale por arriba (sobre "TOTAL") ni por abajo.
+                    modifier = Modifier.clipToBounds(),
+                    contentKey = { it.caracter },
+                    transitionSpec = {
+                        if (targetState.total > initialState.total) {
+                            (slideInVertically(tween(DURACION_RUEDA_MS)) { it } + fadeIn(tween(DURACION_RUEDA_MS)))
+                                .togetherWith(
+                                    slideOutVertically(tween(DURACION_RUEDA_MS)) { -it } + fadeOut(tween(DURACION_RUEDA_MS)),
+                                )
+                        } else {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        }
+                    },
+                    label = "digito del total",
+                ) { celda ->
+                    Text(celda.caracter.toString(), style = estilo, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+private const val DURACION_RUEDA_MS = 400
 
 /** Solo aparece si hay un problema con el GPS. */
 @Composable

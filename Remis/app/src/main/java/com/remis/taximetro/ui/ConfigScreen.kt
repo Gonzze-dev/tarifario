@@ -4,16 +4,19 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -103,6 +107,7 @@ private class Borrador(t: Tarifa) {
     var precioBloque by mutableStateOf(t.precioBloque.toString())
     var modoEspera by mutableStateOf(t.modoEspera)
     var segundosParado by mutableStateOf(t.segundosParado.toString())
+    var cortarEsperaAlAndar by mutableStateOf(t.cortarEsperaAlAndar)
     var redondeo by mutableStateOf(t.redondeo)
 }
 
@@ -140,6 +145,7 @@ private fun FormularioTarifa(
         modoEspera = b.modoEspera,
         segundosParado = if (automatica) b.segundosParado.toInt() else
             b.segundosParado.toIntOrNull()?.takeIf { it.toLong() in LimitesTarifa.SEGUNDOS_PARADO } ?: guardada.segundosParado,
+        cortarEsperaAlAndar = b.cortarEsperaAlAndar,
         redondeo = b.redondeo,
     )
     val hayCambios = nueva != guardada
@@ -183,6 +189,13 @@ private fun FormularioTarifa(
                     { b.segundosParado = it },
                     errParado,
                     sufijo = "seg",
+                )
+            } else {
+                OpcionSiNo(
+                    texto = "Quitar la espera sola al seguir el viaje",
+                    detalle = "Cuando el auto vuelve a andar, la espera se corta sin tocar SEGUIR.",
+                    activada = b.cortarEsperaAlAndar,
+                    onCambio = { b.cortarEsperaAlAndar = it },
                 )
             }
         }
@@ -231,6 +244,25 @@ private fun FormularioTarifa(
         otrasSecciones()
         TarjetaBateria()
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** Opción que se prende o se apaga; toda la fila es tocable. */
+@Composable
+private fun OpcionSiNo(texto: String, detalle: String, activada: Boolean, onCambio: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(value = activada, onValueChange = onCambio, role = Role.Switch)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(texto, style = MaterialTheme.typography.bodyLarge)
+            Text(detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = activada, onCheckedChange = null)
     }
 }
 

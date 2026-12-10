@@ -27,9 +27,9 @@ Aspecto: tema claro u oscuro, igual que el celular salvo que se elija otro en Co
 ### 1. Taxímetro (principal)
 
 - Botón **INICIAR**: un círculo grande en el medio de la pantalla, del color del fondo con borde verde. Hay que mantenerlo apretado 0,3 s: mientras tanto se llena de verde claro desde abajo, y al completarse vibra y arranca el viaje (así no se inicia con un roce). Desde ahí el GPS mide el recorrido y suma cuadras completas.
-- En pantalla: total en grande, cuadras, tiempo de espera y tiempo total. La tarjeta de la espera se pone verde mientras cuenta.
+- En pantalla: total en grande, cuadras, tiempo de espera y tiempo total. La tarjeta de la espera se pone verde mientras cuenta. Cuando el total sube, los dígitos que cambian ruedan hacia arriba (como un cuentakilómetros).
 - Del GPS solo se avisa si hay un problema: **Sin señal GPS**, ubicación apagada o sin permiso.
-- Espera manual: botón **ESPERA / SEGUIR**, al lado de TERMINAR. Espera automática: arranca sola a los N segundos parado y se corta al moverse (ahí TERMINAR ocupa todo el ancho).
+- Espera manual: botón **ESPERA / SEGUIR**, al lado de TERMINAR. Si está activado (viene así), la espera también se corta sola al volver a andar. Espera automática: arranca sola a los N segundos parado y se corta al moverse (ahí TERMINAR ocupa todo el ancho).
 - **Salir sin guardar** (arriba a la derecha): cierra el viaje sin pasarlo al historial, por si se inició sin querer. Pide confirmación.
 - **TERMINAR**: mantener apretado 0,7 s. El botón se llena mientras se aprieta y vibra al completar; soltar antes no hace nada. Cuenta el tiempo con el reloj, no con una animación, así funciona igual con las animaciones del teléfono apagadas.
 - Sigue midiendo con la pantalla apagada (servicio con notificación fija que muestra el total). Con la app abierta, la pantalla no se apaga.
@@ -59,9 +59,9 @@ Aspecto: tema claro u oscuro, igual que el celular salvo que se elija otro en Co
 ### 4. Configuración
 
 - Bajada de bandera y precio por cuadra, en pesos.
-- Valores con los que arranca la app (desde la 1.1): bandera $800, cuadras de 75 m a $200, 6 min de espera gratis y después bloques de 1 min a $180. Una tarifa guardada en Configuración no se toca.
+- Valores con los que arranca la app (desde la 1.1; la cuadra pasó de 75 a 96 m en la 1.3): bandera $800, cuadras de 96 m a $200, 6 min de espera gratis y después bloques de 1 min a $180. Una tarifa guardada en Configuración no se toca.
 - Minutos de espera gratis, tamaño del bloque de espera en minutos y precio por bloque.
-- Modo de espera: manual o automático; segundos parado para que arranque la automática.
+- Modo de espera: manual o automático; segundos parado para que arranque la automática. Con la manual, **Quitar la espera sola al seguir el viaje** (activado por defecto).
 - Redondeo del total: exacto, o a 10, 50 o 100 pesos.
 - Si se cambia de pestaña (o se toca Atrás) con la tarifa cambiada y sin guardar, pregunta: **Guardar / Volver / No guardar** (con campos en rojo: **Corregir / No guardar**). Atrás, desde cualquier pestaña, vuelve a Taxímetro.
 - La tarifa nueva vale para los viajes que se inician después de guardarla; el viaje en curso sigue con la suya.
@@ -103,6 +103,7 @@ Cómo el GPS cuenta metros (valores iniciales, se ajustan con las pruebas):
 - Si el GPS no informa velocidad: el tramo tiene que superar la suma de las precisiones del ancla y del punto nuevo, y la velocidad se calcula con distancia y tiempo. Si no hubo movimiento en 3 s, cuenta como parado.
 - Se descartan saltos imposibles, de más de 150 km/h. Si llegan 3 saltos seguidos y coherentes entre sí, el equivocado era el ancla (pasa con la primera lectura al prender el GPS): se mide desde ahí, sin sumar.
 - "Parado" para la espera automática: menos de 5 km/h. La espera arranca a los N segundos parado; esos N segundos no se cobran.
+- Espera manual que se corta sola: se corta cuando se suma un tramo yendo a 5 km/h o más. Los primeros 10 s después de tocar ESPERA no la cortan (el auto puede estar terminando de frenar), y una posición corrida con el GPS diciendo "parado" (por ejemplo, al volver la señal) tampoco.
 - "Sin señal": 10 s sin lecturas buenas. La espera mantiene el estado que tenía: si estaba contando, sigue; si no, no arranca, y cuando vuelve la señal la cuenta de "parado" empieza de nuevo. Al volver se suma la distancia en línea recta desde el ancla, sin inventar recorrido.
 - Los valores son los iniciales; se ajustan con la prueba real (están todos juntos en `ParametrosGps`).
 
@@ -198,6 +199,8 @@ Corren en la PC en segundos, sin celular, pasándole a `Taximetro` recorridos in
 | Primera lectura corrida 400 m | Se reubica sin sumar |
 | Parado 15 s, se corta la señal y vuelve | La cuenta de parado empieza de nuevo |
 | Parado N s en modo automático | La espera arranca a los N s y se corta al moverse |
+| Espera manual y el auto vuelve a andar | Se corta sola (o no, si la opción está apagada) |
+| ESPERA apretado terminando de frenar | No se corta por esos últimos metros |
 | Espera de 8:20 con 5 gratis y bloque de 1 min | 4 bloques |
 | Espera en bloques de 5 min | Un bloque empezado se cobra entero |
 | Salto de 500 m en 1 s | Se descarta |
@@ -288,7 +291,7 @@ Repaso del código (3/12/2026), arreglado y probado en tu Samsung:
 - Pantalla del viaje (3/12): sin el cartel "ESPERA CONTANDO" (ahora se pone verde la tarjeta), sin la línea de precisión del GPS ni la ayuda de TERMINAR, ESPERA y TERMINAR en fila, y **Salir sin guardar**.
 - Configuración (3/12): se sacó el ejemplo "10 cuadras + 8 min de espera".
 - Tema oscuro (3/12), elegible en Configuración (por defecto, igual que el celular). INICIAR se mantiene apretado 0,3 s y se llena de verde; TERMINAR pasó de rojo a negro (gris en el oscuro).
-- Versión 1.0 publicada en GitHub Releases (3/12). 1.1: valores por defecto de la tarifa nuevos. Los tests usan una tarifa fija (`TARIFA_DE_PRUEBA`) para no depender de esos valores. 1.2: el aviso de versión nueva pasa a ser un popup al abrir la app, y Configuración tiene Buscar actualización.
+- Versión 1.0 publicada en GitHub Releases (3/12). 1.1: valores por defecto de la tarifa nuevos. Los tests usan una tarifa fija (`TARIFA_DE_PRUEBA`) para no depender de esos valores. 1.2: el aviso de versión nueva pasa a ser un popup al abrir la app, y Configuración tiene Buscar actualización. 1.3 (10/12): la espera manual se corta sola al seguir el viaje (opción activada por defecto), el total rueda cuando sube y la cuadra por defecto pasa a 96 m.
 
 ### Instalación en los celulares de tus viejos
 

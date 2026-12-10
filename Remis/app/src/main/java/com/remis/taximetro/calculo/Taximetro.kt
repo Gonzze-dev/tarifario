@@ -29,6 +29,11 @@ data class ParametrosGps(
      * Si hubo un hueco más largo que esto, el auto pudo moverse en el medio y se suma lo andado.
      */
     val segundosSenalContinua: Int = 3,
+    /**
+     * Espera manual que se corta sola: los primeros segundos después de apretar ESPERA no la cortan,
+     * porque el auto puede estar terminando de frenar.
+     */
+    val segundosGraciaEspera: Int = 10,
 )
 
 enum class Fase { EN_CURSO, TERMINADO }
@@ -102,6 +107,10 @@ data class Instantanea(
  *
  * Espera automática: arranca después de [Tarifa.segundosParado] parado (esos segundos no se cobran)
  * y se corta al moverse. Sin señal mantiene el estado que tenía: si estaba contando sigue, si no, no arranca.
+ *
+ * Espera manual: la arranca y la corta el botón. Con [Tarifa.cortarEsperaAlAndar] también se corta sola
+ * cuando se suma un tramo andando (no un corrimiento del GPS con el auto quieto), pasados
+ * [ParametrosGps.segundosGraciaEspera] desde que se apretó ESPERA.
  */
 class Taximetro(
     val tarifa: Tarifa,
@@ -147,7 +156,9 @@ class Taximetro(
         val (lectura, velocidad) = medir(pt, precision, anterior)
         if (lectura.tipo != TipoLectura.SALTO) previo = pt
         velocidadMs = velocidad
-        actualizarEspera(pt.tiempoMs, parado = velocidad < velocidadParadoMs)
+        val parado = velocidad < velocidadParadoMs
+        actualizarEspera(pt.tiempoMs, parado)
+        if (lectura.tipo == TipoLectura.SUMO && !parado) cortarEsperaManual(pt.tiempoMs)
         return lectura
     }
 
@@ -325,6 +336,13 @@ class Taximetro(
             paradoDesdeMs = null
             if (esperandoDesdeMs != null) cerrarEspera(ahoraMs)
         }
+    }
+
+    /** El auto volvió a andar con la espera manual contando. */
+    private fun cortarEsperaManual(ahoraMs: Long) {
+        if (tarifa.modoEspera != ModoEspera.MANUAL || !tarifa.cortarEsperaAlAndar) return
+        val desde = esperandoDesdeMs ?: return
+        if (ahoraMs - desde >= params.segundosGraciaEspera * 1000L) cerrarEspera(ahoraMs)
     }
 
     private fun activarEsperaHasta(limiteMs: Long) {
